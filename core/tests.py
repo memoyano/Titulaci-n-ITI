@@ -272,3 +272,55 @@ class PermisosTests(TestCase):
         self.assertContains(respuesta, reverse("estudiantes"))
         self.assertNotContains(respuesta, reverse("bandeja_tutores"))
         self.assertNotContains(respuesta, reverse("docentes"))
+
+
+class PrepararDemoTests(TestCase):
+
+    def test_prepara_datos_y_se_puede_repetir(self):
+
+        from io import StringIO
+
+        from django.core import mail
+        from django.core.management import call_command
+
+        from titulacion.models import CorreoEnviado
+
+        for _ in range(2):
+            with self.captureOnCommitCallbacks(execute=True):
+                call_command(
+                    "preparar_demo",
+                    correo="demo@gmail.com",
+                    stdout=StringIO(),
+                )
+
+        convocatoria = Convocatoria.objects.get(
+            nombre="Convocatoria DEMO 2026-2027"
+        )
+        self.assertTrue(convocatoria.activa)
+
+        estados = dict(
+            Expediente.objects.filter(
+                convocatoria=convocatoria
+            ).values_list("estudiante__usuario__username", "estado")
+        )
+
+        self.assertEqual(estados, {
+            "demo_registrado": "REGISTRADO",
+            "demo_plan": "PLAN_APROBADO",
+            "demo_apto": "APTO",
+            "demo_desarrollo": "EN_DESARROLLO",
+            "demo_complexivo": "APTO",
+        })
+
+        self.assertEqual(
+            Estudiante.objects.get(usuario__username="demo_nivel2").nivel,
+            2,
+        )
+        self.assertEqual(
+            Estudiante.objects.get(usuario__username="demo_nuevo").correo,
+            "demo+nuevo@gmail.com",
+        )
+
+        # Preparar la demo no envía correos.
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(CorreoEnviado.objects.exists())

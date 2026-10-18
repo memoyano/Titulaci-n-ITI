@@ -30,7 +30,17 @@ SECRET_KEY = 'django-insecure-kf@s!u4u55&&f3_$p9v2p*i0)!y3e-!dzdi(m6&ycrh2*dn*16
 
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Hosts desde los que se acepta el sistema, separados por coma.
+# Ej. para probar en la red local: SIGET_HOSTS=192.168.100.65
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('SIGET_HOSTS', '').split(',')
+    if host.strip()
+]
+
+# En desarrollo, el propio equipo siempre puede entrar.
+if DEBUG:
+    ALLOWED_HOSTS += ['localhost', '127.0.0.1', '[::1]']
 
 
 # ==========================================

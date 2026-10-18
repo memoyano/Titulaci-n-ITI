@@ -131,20 +131,13 @@ def notificar_cambio(cambio):
     transaction.on_commit(lambda: enviar_correo_cambio(cambio.pk))
 
 
-def enviar_correo_cambio(cambio_id):
-
-    cambio = HistorialExpediente.objects.select_related(
-        "expediente__estudiante",
-        "expediente__convocatoria",
-    ).get(pk=cambio_id)
+def construir_correo(cambio, destinatarios):
+    """Arma el correo (texto + HTML) de un cambio de estado."""
 
     expediente = cambio.expediente
-    destinatarios = obtener_destinatarios(cambio)
 
     asunto, cuerpo = MENSAJES[cambio.estado_nuevo]
     datos = datos_mensaje(expediente)
-
-    asunto = f"SIGET-ITI | {asunto.format(**datos)}"
 
     contexto = {
         "estudiante": expediente.estudiante,
@@ -153,21 +146,8 @@ def enviar_correo_cambio(cambio_id):
         "mensaje": cuerpo.format(**datos),
     }
 
-    registro = CorreoEnviado(
-        expediente=expediente,
-        cambio=cambio,
-        destinatarios=", ".join(destinatarios),
-        asunto=asunto,
-        fecha=timezone.now(),
-    )
-
-    if not destinatarios:
-        registro.error = "El estudiante no tiene correo registrado."
-        registro.save()
-        return registro
-
     correo = EmailMultiAlternatives(
-        subject=asunto,
+        subject=f"SIGET-ITI | {asunto.format(**datos)}",
         body=render_to_string("correos/cambio_estado.txt", contexto),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=destinatarios,
@@ -178,13 +158,39 @@ def enviar_correo_cambio(cambio_id):
         "text/html",
     )
 
+    return correo
+
+
+def enviar_correo_cambio(cambio_id):
+
+    cambio = HistorialExpediente.objects.select_related(
+        "expediente__estudiante",
+        "expediente__convocatoria",
+    ).get(pk=cambio_id)
+
+    destinatarios = obtener_destinatarios(cambio)
+    correo = construir_correo(cambio, destinatarios)
+
+    registro = CorreoEnviado(
+        expediente=cambio.expediente,
+        cambio=cambio,
+        destinatarios=", ".join(destinatarios),
+        asunto=correo.subject,
+        fecha=timezone.now(),
+    )
+
+    if not destinatarios:
+        registro.error = "El estudiante no tiene correo registrado."
+        registro.save()
+        return registro
+
     try:
         correo.send()
 
     except Exception as error:
         # El proceso de titulación continúa aunque falle el correo;
         # el fallo queda registrado para reenviarlo.
-        logger.exception("No se pudo enviar el correo %s", asunto)
+        logger.exception("No se pudo enviar el correo %s", correo.subject)
         registro.error = str(error)[:1000]
 
     else:
