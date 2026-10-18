@@ -1,0 +1,181 @@
+
+from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.urls import path
+
+from core.views import (
+    dashboard,
+    lista_estudiantes,
+    lista_convocatorias,
+    crear_convocatoria,
+    editar_convocatoria,
+    cambiar_estado_convocatoria,
+    inscritos_convocatoria,
+    lista_expedientes,
+    inscribir_estudiante,
+    detalle_expediente,
+    registrar_resultado_plan,
+    verificar_aptitud,
+)
+
+from core.tutores_views import (
+    proponer_tutor,
+    bandeja_tutores,
+    asignar_tutor,
+    mis_tutorias,
+)
+
+from core.docentes_views import (
+    lista_docentes,
+    crear_docente,
+    editar_docente,
+)
+
+
+urlpatterns = [
+
+    # ADMINISTRACIÓN
+
+    path("admin/", admin.site.urls),
+
+    # AUTENTICACIÓN
+
+    path(
+        "login/",
+        auth_views.LoginView.as_view(
+            template_name="login.html"
+        ),
+        name="login",
+    ),
+
+    path(
+        "logout/",
+        auth_views.LogoutView.as_view(),
+        name="logout",
+    ),
+
+    # PANEL DE CONTROL
+
+    path("", dashboard, name="dashboard"),
+
+    # ESTUDIANTES
+
+    path(
+        "estudiantes/",
+        lista_estudiantes,
+        name="estudiantes",
+    ),
+
+    # CONVOCATORIAS
+
+    path(
+        "convocatorias/",
+        lista_convocatorias,
+        name="convocatorias",
+    ),
+
+    path(
+        "convocatorias/nueva/",
+        crear_convocatoria,
+        name="crear_convocatoria",
+    ),
+
+    path(
+        "convocatorias/<int:convocatoria_id>/editar/",
+        editar_convocatoria,
+        name="editar_convocatoria",
+    ),
+
+    path(
+        "convocatorias/<int:convocatoria_id>/estado/",
+        cambiar_estado_convocatoria,
+        name="cambiar_estado_convocatoria",
+    ),
+
+    path(
+        "convocatorias/<int:convocatoria_id>/inscritos/",
+        inscritos_convocatoria,
+        name="inscritos_convocatoria",
+    ),
+
+    # EXPEDIENTES
+
+    path(
+        "expedientes/",
+        lista_expedientes,
+        name="expedientes",
+    ),
+
+    path(
+        "expedientes/inscripcion/",
+        inscribir_estudiante,
+        name="inscribir_estudiante",
+    ),
+
+    path(
+        "expedientes/<int:expediente_id>/",
+        detalle_expediente,
+        name="detalle_expediente",
+    ),
+
+    # Etapa 1: el Coordinador registra el resultado del plan.
+    path(
+        "expedientes/<int:expediente_id>/resultado-plan/",
+        registrar_resultado_plan,
+        name="registrar_resultado_plan",
+    ),
+
+    # Etapa 2: la Unidad de Titulación verifica la aptitud.
+    path(
+        "expedientes/<int:expediente_id>/aptitud/",
+        verificar_aptitud,
+        name="verificar_aptitud",
+    ),
+
+    # TUTORES
+
+    path(
+        "expedientes/<int:expediente_id>/proponer-tutor/",
+        proponer_tutor,
+        name="proponer_tutor",
+    ),
+
+    path(
+        "tutores/asignaciones/",
+        bandeja_tutores,
+        name="bandeja_tutores",
+    ),
+
+    path(
+        "expedientes/<int:expediente_id>/asignar-tutor/",
+        asignar_tutor,
+        name="asignar_tutor",
+    ),
+
+    path(
+        "tutores/mis-tutorias/",
+        mis_tutorias,
+        name="mis_tutorias",
+    ),
+
+    # GESTIÓN DE DOCENTES
+
+    path(
+        "docentes/",
+        lista_docentes,
+        name="docentes",
+    ),
+
+    path(
+        "docentes/nuevo/",
+        crear_docente,
+        name="crear_docente",
+    ),
+
+    path(
+        "docentes/<int:docente_id>/editar/",
+        editar_docente,
+        name="editar_docente",
+    ),
+
+]

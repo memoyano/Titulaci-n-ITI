@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Mis tutorías{% endblock %}
+
+{% block content %}
+
+<h2>Mis tutorías asignadas</h2>
+
+<p class="text-muted">
+    Proyectos Integradores de Grado bajo tu responsabilidad.
+</p>
+
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Expediente</th>
+                        <th>Estudiante</th>
+                        <th>Convocatoria</th>
+                        <th>Fecha de asignación</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in asignaciones %}
+
+                    <tr>
+
+                        <td>
+                            #{{ item.expediente.id }}
+                        </td>
+
+                        <td>
+                            {{ item.expediente.estudiante }}
+                        </td>
+
+                        <td>
+                            {{ item.expediente.convocatoria.nombre }}
+                        </td>
+
+                        <td>
+                            {{ item.fecha_asignacion|date:"d/m/Y H:i" }}
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            Todavía no tienes proyectos asignados.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

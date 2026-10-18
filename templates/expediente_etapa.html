@@ -1,0 +1,141 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | {{ titulo }}{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2>{{ titulo }}</h2>
+
+    <p class="text-muted">
+        Expediente #{{ expediente.id }}
+        — {{ expediente.estudiante }}
+    </p>
+</div>
+
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body p-4">
+
+        <div class="mb-4">
+
+            <strong>Convocatoria:</strong>
+            {{ expediente.convocatoria.nombre }}
+
+            <div class="mt-2">
+                <strong>Modalidad:</strong>
+                {{ expediente.get_modalidad_display }}
+            </div>
+
+            <div class="mt-2">
+                <strong>Estado actual:</strong>
+                {{ expediente.get_estado_display }}
+            </div>
+
+            {% if expediente.tema %}
+                <div class="mt-2">
+                    <strong>Tema:</strong>
+                    {{ expediente.tema }}
+                </div>
+            {% endif %}
+
+        </div>
+
+        <div class="alert alert-info">
+            {{ subtitulo }}
+        </div>
+
+        <hr>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            {% if formulario.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ formulario.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for campo in formulario %}
+
+                {% if campo.field.widget.input_type == "checkbox" %}
+
+                <div class="form-check mb-3">
+
+                    {{ campo }}
+
+                    <label class="form-check-label" for="{{ campo.id_for_label }}">
+                        {{ campo.label }}
+                    </label>
+
+                    <div class="text-danger">
+                        {{ campo.errors }}
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <div class="mb-4">
+
+                    <label class="form-label fw-bold">
+                        {{ campo.label }}
+                    </label>
+
+                    {% if campo.field.widget.input_type == "radio" %}
+
+                        {% for opcion in campo %}
+                            <div class="form-check">
+                                {{ opcion.tag }}
+                                <label
+                                    class="form-check-label"
+                                    for="{{ opcion.id_for_label }}"
+                                >
+                                    {{ opcion.choice_label }}
+                                </label>
+                            </div>
+                        {% endfor %}
+
+                    {% else %}
+
+                        {{ campo }}
+
+                    {% endif %}
+
+                    <div class="text-danger">
+                        {{ campo.errors }}
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            {% endfor %}
+
+            <div class="d-flex gap-2">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    {{ texto_boton }}
+                </button>
+
+                <a
+                    href="{% url 'detalle_expediente' expediente.id %}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

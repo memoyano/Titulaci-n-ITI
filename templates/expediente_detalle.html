@@ -1,0 +1,316 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Detalle del expediente{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Expediente #{{ expediente.id }}</h2>
+        <p class="text-muted">
+            Información del proceso de titulación
+        </p>
+    </div>
+
+    <a href="{% url 'expedientes' %}"
+       class="btn btn-outline-secondary">
+        Volver a expedientes
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+
+        <h5 class="mb-4">Información general</h5>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <strong>Estudiante</strong>
+                <p>{{ expediente.estudiante }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Cédula</strong>
+                <p>{{ expediente.estudiante.cedula }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Convocatoria</strong>
+                <p>{{ expediente.convocatoria.nombre }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Modalidad</strong>
+                <p>{{ expediente.get_modalidad_display }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Estado actual</strong>
+                <p>
+                    <span class="badge bg-{{ expediente.color_estado }}">
+                        {{ expediente.get_estado_display }}
+                    </span>
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Etapa</strong>
+                <p>
+                    {{ expediente.etapa }}. {{ expediente.nombre_etapa }}
+                </p>
+            </div>
+
+            <div class="col-md-12">
+                <strong>Tema</strong>
+                <p>{{ expediente.tema|default:"Pendiente de registro por el Coordinador de carrera." }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <strong>Fecha de inscripción</strong>
+                <p>
+                    {{ expediente.fecha_registro|date:"d/m/Y H:i" }}
+                </p>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h5>Observaciones administrativas</h5>
+
+        <p>
+            {{ expediente.observaciones|default:"Sin observaciones registradas."|linebreaksbr }}
+        </p>
+
+        {% if permisos.registrar_plan and expediente.estado == "REGISTRADO" %}
+
+            <a
+                href="{% url 'registrar_resultado_plan' expediente.id %}"
+                class="btn btn-primary mt-2"
+            >
+                Registrar resultado del plan
+            </a>
+
+        {% endif %}
+
+        {% if permisos.verificar_aptitud and expediente.estado == "PLAN_APROBADO" %}
+
+            <a
+                href="{% url 'verificar_aptitud' expediente.id %}"
+                class="btn btn-primary mt-2"
+            >
+                Verificar aptitud
+            </a>
+
+        {% endif %}
+
+    </div>
+</div>
+
+
+{% if expediente.modalidad == "PIG" %}
+
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body p-4">
+
+        <h5 class="mb-3">
+            Propuesta y asignación de tutor
+        </h5>
+
+        {% with asignacion=expediente.asignacion_tutor %}
+
+            {% if asignacion %}
+
+                <p>
+                    <strong>Estado de la solicitud:</strong>
+                    {{ asignacion.get_estado_display }}
+                </p>
+
+                <p>
+                    <strong>Tutor propuesto:</strong>
+
+                    {% if asignacion.tutor_propuesto %}
+                        {{ asignacion.tutor_propuesto.get_full_name|default:asignacion.tutor_propuesto.username }}
+                    {% else %}
+                        No se propuso tutor
+                    {% endif %}
+                </p>
+
+                <p>
+                    <strong>Tutor oficialmente asignado:</strong>
+
+                    {% if asignacion.tutor_asignado %}
+                        {{ asignacion.tutor_asignado.get_full_name|default:asignacion.tutor_asignado.username }}
+                    {% else %}
+                        Pendiente de asignación
+                    {% endif %}
+                </p>
+
+                {% if asignacion.estado == "ASIGNADO" %}
+
+                    <div class="alert alert-success">
+                        La Unidad de Titulación ha designado
+                        oficialmente al tutor de este proyecto.
+                    </div>
+
+                    {% if asignacion.justificacion %}
+                        <p>
+                            <strong>Justificación:</strong>
+                            {{ asignacion.justificacion }}
+                        </p>
+                    {% endif %}
+
+                {% else %}
+
+                    <div class="alert alert-info">
+                        La solicitud está pendiente de decisión
+                        por parte de la Unidad de Titulación.
+                    </div>
+
+                    {% if permisos.asignar_tutor and expediente.estado == "APTO" %}
+
+                        <a
+                            href="{% url 'asignar_tutor' expediente.id %}"
+                            class="btn btn-primary"
+                        >
+                            Asignar tutor oficialmente
+                        </a>
+
+                    {% endif %}
+
+                {% endif %}
+
+            {% else %}
+
+                {% if expediente.estado == "APTO" %}
+
+                    <p>
+                        Este expediente está habilitado para
+                        iniciar el proceso de asignación de tutor.
+                    </p>
+
+                    {% if permisos.es_estudiante %}
+
+                        <a
+                            href="{% url 'proponer_tutor' expediente.id %}"
+                            class="btn btn-primary"
+                        >
+                            Proponer tutor
+                        </a>
+
+                    {% endif %}
+
+                    {% if permisos.asignar_tutor %}
+
+                        <a
+                            href="{% url 'asignar_tutor' expediente.id %}"
+                            class="btn btn-primary"
+                        >
+                            Asignar tutor oficialmente
+                        </a>
+
+                    {% endif %}
+
+                {% else %}
+
+                    <p class="text-muted">
+                        La propuesta de tutor se habilita
+                        cuando el expediente alcanza el estado APTO.
+                    </p>
+
+                {% endif %}
+
+            {% endif %}
+
+        {% endwith %}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+<div class="card border-0 shadow-sm mt-4">
+
+    <div class="card-body p-4">
+
+        <h5 class="mb-3">Historial del proceso</h5>
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Cambio de estado</th>
+                        <th>Registrado por</th>
+                        <th>Observación</th>
+                        <th>Correo informativo</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for cambio in historial %}
+
+                        <tr>
+                            <td>{{ cambio.fecha|date:"d/m/Y H:i" }}</td>
+
+                            <td>
+                                {% if cambio.estado_anterior %}
+                                    {{ cambio.get_estado_anterior_display }} →
+                                {% endif %}
+                                <strong>{{ cambio.get_estado_nuevo_display }}</strong>
+                            </td>
+
+                            <td>
+                                {% if cambio.usuario %}
+                                    {{ cambio.usuario.get_full_name|default:cambio.usuario.username }}
+                                {% else %}
+                                    Sistema
+                                {% endif %}
+                            </td>
+
+                            <td>{{ cambio.observacion|default:"—" }}</td>
+
+                            <td>
+                                {% for correo in cambio.correos.all %}
+                                    {% if correo.enviado %}
+                                        <span class="badge bg-success">Enviado</span>
+                                        <small class="text-muted d-block">{{ correo.destinatarios }}</small>
+                                    {% else %}
+                                        <span class="badge bg-danger">No enviado</span>
+                                        <small class="text-muted d-block">{{ correo.error }}</small>
+                                    {% endif %}
+                                {% empty %}
+                                    —
+                                {% endfor %}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">
+                                Sin cambios registrados.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

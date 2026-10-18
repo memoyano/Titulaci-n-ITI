@@ -1,0 +1,101 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | {{ titulo }}{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2>{{ titulo }}</h2>
+
+    <p class="text-muted">
+        Completa los datos del periodo de titulación.
+    </p>
+</div>
+
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body p-4">
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            {% if formulario.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ formulario.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Nombre de la convocatoria
+                </label>
+
+                {{ formulario.nombre }}
+
+                <div class="text-danger">
+                    {{ formulario.nombre.errors }}
+                </div>
+            </div>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">
+                        Fecha de inicio
+                    </label>
+
+                    {{ formulario.fecha_inicio }}
+
+                    <div class="text-danger">
+                        {{ formulario.fecha_inicio.errors }}
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">
+                        Fecha de finalización
+                    </label>
+
+                    {{ formulario.fecha_fin }}
+
+                    <div class="text-danger">
+                        {{ formulario.fecha_fin.errors }}
+                    </div>
+                </div>
+
+            </div>
+
+            {% if not modo_edicion %}
+                <div class="alert alert-info">
+                    La nueva convocatoria se creará cerrada.
+                    Podrás abrirla desde el listado.
+                </div>
+            {% endif %}
+
+            <div class="d-flex gap-2 mt-3">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    Guardar convocatoria
+                </button>
+
+                <a
+                    href="{% url 'convocatorias' %}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

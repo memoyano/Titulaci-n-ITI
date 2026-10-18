@@ -1,0 +1,138 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    SIGET-ITI | {% if modo_edicion %}Editar docente{% else %}Nuevo docente{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>
+            {% if modo_edicion %}
+                Editar docente
+            {% else %}
+                Registrar nuevo docente
+            {% endif %}
+        </h2>
+
+        <p class="text-muted">
+            Información personal y académica del docente.
+        </p>
+    </div>
+
+    <a
+        href="{% url 'docentes' %}"
+        class="btn btn-outline-secondary"
+    >
+        Volver
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ formulario.non_field_errors }}
+
+            <div class="row g-3">
+
+                {% for campo in formulario %}
+
+                    {% if campo.name == "disponible" %}
+
+                        <div class="col-12 mt-4">
+
+                            <div class="form-check">
+
+                                {{ campo }}
+
+                                <label
+                                    class="form-check-label"
+                                    for="{{ campo.id_for_label }}"
+                                >
+                                    {{ campo.label }}
+                                </label>
+
+                            </div>
+
+                            {% for error in campo.errors %}
+                                <div class="text-danger small">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="col-md-6">
+
+                            <label
+                                class="form-label fw-bold"
+                                for="{{ campo.id_for_label }}"
+                            >
+                                {{ campo.label }}
+                            </label>
+
+                            {{ campo }}
+
+                            {% if campo.name == "username" and modo_edicion %}
+                                <div class="form-text">
+                                    El nombre de usuario no puede modificarse.
+                                </div>
+                            {% endif %}
+
+                            {% for error in campo.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+            {% if not modo_edicion %}
+                <div class="alert alert-info mt-4">
+                    El docente se registrará sin contraseña inicial.
+                    Su acceso se habilitará posteriormente
+                    mediante un proceso seguro de activación.
+                </div>
+            {% endif %}
+
+            <div class="mt-4">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    {% if modo_edicion %}
+                        Guardar cambios
+                    {% else %}
+                        Registrar docente
+                    {% endif %}
+                </button>
+
+                <a
+                    href="{% url 'docentes' %}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

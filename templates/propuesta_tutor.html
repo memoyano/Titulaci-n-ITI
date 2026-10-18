@@ -1,0 +1,89 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Propuesta de tutor{% endblock %}
+
+{% block content %}
+
+<h2>Propuesta de tutor</h2>
+
+<p class="text-muted">
+    Expediente #{{ expediente.id }} -
+    Proyecto Integrador de Grado
+</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <h5 class="mb-3">Seleccionar tutor propuesto</h5>
+
+        <p>
+            Puedes proponer un docente para acompañar
+            tu Proyecto Integrador de Grado.
+            La decisión final corresponde a la Unidad de Titulación.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ formulario.non_field_errors }}
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Tutor propuesto
+                </label>
+
+                {{ formulario.tutor_propuesto }}
+
+                {% for error in formulario.tutor_propuesto.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">
+                    ¿Por qué propones a este tutor?
+                </label>
+
+                {{ formulario.justificacion_propuesta }}
+
+                {% for error in formulario.justificacion_propuesta.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+                <div class="form-text">
+                    Este campo es obligatorio únicamente
+                    si seleccionas un tutor.
+                    Puedes explicar su experiencia,
+                    conocimientos o relación con el tema
+                    de tu proyecto.
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                Si prefieres que Titulación seleccione
+                directamente a tu tutor, deja la opción
+                «No proponer tutor; decide Titulación».
+                En ese caso no necesitas justificar tu elección.
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Enviar solicitud
+            </button>
+
+            <a
+                href="{% url 'detalle_expediente' expediente.id %}"
+                class="btn btn-outline-secondary"
+            >
+                Cancelar
+            </a>
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

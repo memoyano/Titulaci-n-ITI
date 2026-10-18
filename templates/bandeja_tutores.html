@@ -1,0 +1,195 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Asignación de tutores{% endblock %}
+
+{% block content %}
+
+<h2>Asignación de tutores PIG</h2>
+
+<p class="text-muted">
+    Gestión de propuestas y designaciones oficiales.
+</p>
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-body">
+
+        <h5 class="mb-3">Solicitudes registradas</h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Expediente</th>
+                        <th>Estudiante</th>
+                        <th>Tutor propuesto</th>
+                        <th>Estado</th>
+                        <th>Tutor oficial</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in asignaciones %}
+
+                    <tr>
+
+                        <td>#{{ item.expediente.id }}</td>
+
+                        <td>
+                            {{ item.expediente.estudiante }}
+                        </td>
+
+                        <td>
+                            {% if item.tutor_propuesto %}
+                                {{ item.tutor_propuesto.get_full_name|default:item.tutor_propuesto.username }}
+                            {% else %}
+                                Sin propuesta
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.estado == "ASIGNADO" %}
+                                <span class="badge bg-success">
+                                    Asignado
+                                </span>
+                            {% elif item.estado == "PENDIENTE" %}
+                                <span class="badge bg-warning text-dark">
+                                    Pendiente
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    Sin propuesta
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.tutor_asignado %}
+                                {{ item.tutor_asignado.get_full_name|default:item.tutor_asignado.username }}
+                            {% else %}
+                                Pendiente
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.estado != "ASIGNADO" and item.expediente.estado == "APTO" %}
+
+                                <a
+                                    href="{% url 'asignar_tutor' item.expediente.id %}"
+                                    class="btn btn-sm btn-primary"
+                                >
+                                    Asignar
+                                </a>
+
+                            {% else %}
+
+                                <a
+                                    href="{% url 'detalle_expediente' item.expediente.id %}"
+                                    class="btn btn-sm btn-outline-secondary"
+                                >
+                                    Ver
+                                </a>
+
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="text-center py-4">
+                            Todavía no existen solicitudes registradas.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body">
+
+        <h5 class="mb-3">
+            Expedientes PIG aptos sin solicitud
+        </h5>
+
+        <p class="text-muted">
+            Titulación puede asignar directamente un tutor,
+            incluso cuando el estudiante no haya presentado
+            una propuesta.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Expediente</th>
+                        <th>Estudiante</th>
+                        <th>Convocatoria</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for expediente in expedientes_sin_solicitud %}
+
+                    <tr>
+
+                        <td>#{{ expediente.id }}</td>
+
+                        <td>{{ expediente.estudiante }}</td>
+
+                        <td>{{ expediente.convocatoria.nombre }}</td>
+
+                        <td>
+                            <a
+                                href="{% url 'asignar_tutor' expediente.id %}"
+                                class="btn btn-sm btn-primary"
+                            >
+                                Asignar tutor
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            No existen expedientes pendientes
+                            sin solicitud.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

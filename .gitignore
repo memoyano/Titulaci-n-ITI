@@ -1,0 +1,22 @@
+# Entorno virtual: cada persona lo crea con requirements.txt
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Bases locales y respaldos: contienen datos de usuarios
+db.sqlite3
+db.sqlite3.*
+datos_sqlite.json
+*.bak
+
+# Correos guardados en desarrollo (datos de estudiantes)
+correos_enviados/
+
+# Variables de entorno con secretos
+.env
+
+# Editores
+.vscode/
+.idea/

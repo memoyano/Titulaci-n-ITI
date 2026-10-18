@@ -1,0 +1,61 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Panel de control{% endblock %}
+
+{% block content %}
+
+    <div class="mb-4">
+        <h2>{{ titulo }}</h2>
+        <p class="text-muted">
+            Sistema de Gestión y Seguimiento del
+            Proceso de Titulación
+        </p>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="stat-card">
+                <p>Estudiantes registrados</p>
+                <h2>{{ total_estudiantes }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="stat-card">
+                <p>Expedientes activos</p>
+                <h2>{{ expedientes_activos }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="stat-card">
+                <p>Procesos aprobados</p>
+                <h2>{{ aprobados }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="stat-card">
+                <p>Pendientes de revisión</p>
+                <h2>{{ pendientes }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h5>Bienvenido a SIGET-ITI</h5>
+
+            <p class="text-muted mb-0">
+                Desde este sistema podrás gestionar
+                las convocatorias, expedientes,
+                evaluaciones y etapas del proceso
+                de titulación del ITI.
+            </p>
+        </div>
+    </div>
+
+{% endblock %}

@@ -1,0 +1,111 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Asignar tutor{% endblock %}
+
+{% block content %}
+
+<h2>Asignación oficial de tutor</h2>
+
+<p class="text-muted">Unidad de Titulación</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <h5 class="mb-3">Información del expediente</h5>
+
+        <p>
+            <strong>Expediente:</strong>
+            #{{ expediente.id }}
+        </p>
+
+        <p>
+            <strong>Estudiante:</strong>
+            {{ expediente.estudiante }}
+        </p>
+
+        <p>
+            <strong>Convocatoria:</strong>
+            {{ expediente.convocatoria.nombre }}
+        </p>
+
+        <p>
+            <strong>Tutor propuesto:</strong>
+            {% if asignacion.tutor_propuesto %}
+                {{ asignacion.tutor_propuesto.get_full_name|default:asignacion.tutor_propuesto.username }}
+            {% else %}
+                Sin propuesta
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Justificación del estudiante:</strong>
+            {% if asignacion.justificacion_propuesta %}
+                {{ asignacion.justificacion_propuesta|linebreaksbr }}
+            {% elif asignacion.tutor_propuesto %}
+                No registrada (propuesta anterior a
+                la actualización del sistema).
+            {% else %}
+                No aplica
+            {% endif %}
+        </p>
+
+        <hr>
+
+        <h5 class="mb-3">Decisión de Titulación</h5>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ formulario.non_field_errors }}
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Tutor oficialmente asignado
+                </label>
+
+                {{ formulario.tutor_asignado }}
+
+                {% for error in formulario.tutor_asignado.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">
+                    Observaciones de Titulación (opcional)
+                </label>
+
+                {{ formulario.justificacion }}
+
+                {% for error in formulario.justificacion.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+                <div class="form-text">
+                    Puedes registrar observaciones,
+                    pero no es obligatorio justificar
+                    la designación de un tutor diferente.
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Confirmar asignación oficial
+            </button>
+
+            <a
+                href="{% url 'bandeja_tutores' %}"
+                class="btn btn-outline-secondary"
+            >
+                Cancelar
+            </a>
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

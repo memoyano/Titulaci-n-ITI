@@ -1,0 +1,148 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Convocatorias{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2>Gestión de convocatorias</h2>
+        <p class="text-muted">
+            Administración de periodos de titulación.
+        </p>
+    </div>
+
+    {% if puede_gestionar %}
+        <a href="{% url 'crear_convocatoria' %}"
+           class="btn btn-primary">
+            + Nueva convocatoria
+        </a>
+    {% endif %}
+
+</div>
+
+<div class="table-card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Convocatoria</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Estado</th>
+                    <th>Inscritos</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for convocatoria in convocatorias %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ convocatoria.nombre }}</strong>
+                    </td>
+
+                    <td>
+                        {{ convocatoria.fecha_inicio|date:"d/m/Y" }}
+                    </td>
+
+                    <td>
+                        {{ convocatoria.fecha_fin|date:"d/m/Y" }}
+                    </td>
+
+                    <td>
+                        {% if convocatoria.activa %}
+                            <span class="badge bg-success">
+                                Abierta
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                Cerrada
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ convocatoria.total_inscritos }}
+                    </td>
+
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+
+                            {% if rol != "ESTUDIANTE" %}
+                                <a
+                                    href="{% url 'inscritos_convocatoria' convocatoria.id %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    Ver inscritos
+                                </a>
+                            {% endif %}
+
+                            {% if puede_gestionar %}
+
+                                <a
+                                    href="{% url 'editar_convocatoria' convocatoria.id %}"
+                                    class="btn btn-sm btn-outline-secondary"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'cambiar_estado_convocatoria' convocatoria.id %}"
+                                    onsubmit="return confirm('¿Confirmas el cambio de estado de esta convocatoria?');"
+                                >
+                                    {% csrf_token %}
+
+                                    {% if convocatoria.activa %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-sm btn-outline-danger"
+                                        >
+                                            Cerrar
+                                        </button>
+                                    {% else %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-sm btn-outline-success"
+                                        >
+                                            Abrir
+                                        </button>
+                                    {% endif %}
+
+                                </form>
+
+                            {% endif %}
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6" class="text-center py-4">
+                        No hay convocatorias disponibles.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,710 @@
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Count
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from core.forms import (
+    ConvocatoriaForm,
+    InscripcionForm,
+    ResultadoPlanForm,
+    AptitudForm,
+)
+from core.permisos import (
+    es_estudiante,
+    puede_consultar_convocatorias,
+    puede_consultar_estudiantes,
+    puede_consultar_expedientes,
+    puede_gestionar_convocatorias,
+    puede_registrar_resultado_plan,
+    puede_verificar_aptitud,
+)
+from titulacion import services
+from titulacion.models import (
+    Convocatoria,
+    Estudiante,
+    Expediente,
+)
+
+
+# ==========================================
+# DASHBOARD PRINCIPAL
+# ==========================================
+
+@login_required
+def dashboard(request):
+
+    total_estudiantes = Estudiante.objects.count()
+
+    estados_finales = [
+        estado
+        for estado, siguientes in Expediente.TRANSICIONES.items()
+        if not siguientes
+    ]
+
+    expedientes_activos = Expediente.objects.exclude(
+        estado__in=estados_finales
+    ).count()
+
+    aprobados = Expediente.objects.filter(
+        estado="GRADUADO"
+    ).count()
+
+    # Esperan una decisión de las etapas 1 y 2.
+    pendientes = Expediente.objects.filter(
+        estado__in=["REGISTRADO", "PLAN_APROBADO"]
+    ).count()
+
+    context = {
+        "titulo": "Panel de control",
+        "total_estudiantes": total_estudiantes,
+        "expedientes_activos": expedientes_activos,
+        "aprobados": aprobados,
+        "pendientes": pendientes,
+    }
+
+    return render(
+        request,
+        "dashboard.html",
+        context
+    )
+
+
+# ==========================================
+# LISTADO DE ESTUDIANTES
+# ==========================================
+
+@login_required
+def lista_estudiantes(request):
+
+    if not puede_consultar_estudiantes(request.user):
+        raise PermissionDenied(
+            "No tienes permisos para consultar estudiantes."
+        )
+
+    estudiantes = Estudiante.objects.select_related(
+        "usuario"
+    ).prefetch_related(
+        "expedientes__convocatoria"
+    ).order_by(
+        "apellidos",
+        "nombres"
+    )
+
+    context = {
+        "titulo": "Gestión de estudiantes",
+        "estudiantes": estudiantes,
+    }
+
+    return render(
+        request,
+        "estudiantes.html",
+        context
+    )
+
+
+# ==========================================
+# LISTADO DE CONVOCATORIAS
+# ==========================================
+
+@login_required
+def lista_convocatorias(request):
+
+    puede_gestionar = puede_gestionar_convocatorias(
+        request.user
+    )
+
+    convocatorias = Convocatoria.objects.annotate(
+        total_inscritos=Count(
+            "expedientes",
+            distinct=True
+        )
+    ).order_by(
+        "-fecha_inicio",
+        "-id"
+    )
+
+    if not puede_consultar_convocatorias(request.user):
+
+        if es_estudiante(request.user):
+            convocatorias = convocatorias.filter(
+                activa=True
+            )
+        else:
+            raise PermissionDenied(
+                "No tienes permisos para consultar convocatorias."
+            )
+
+    context = {
+        "titulo": "Gestión de convocatorias",
+        "convocatorias": convocatorias,
+        "puede_gestionar": puede_gestionar,
+    }
+
+    return render(
+        request,
+        "convocatorias.html",
+        context
+    )
+
+
+# ==========================================
+# CREAR CONVOCATORIA
+# ==========================================
+
+@login_required
+def crear_convocatoria(request):
+
+    if not puede_gestionar_convocatorias(request.user):
+        raise PermissionDenied(
+            "No tienes permisos para crear convocatorias."
+        )
+
+    if request.method == "POST":
+
+        formulario = ConvocatoriaForm(request.POST)
+
+        if formulario.is_valid():
+
+            services.crear_convocatoria(
+                formulario.save(commit=False)
+            )
+
+            messages.success(
+                request,
+                "Convocatoria creada correctamente. "
+                "Permanece cerrada hasta que la habilites."
+            )
+
+            return redirect("convocatorias")
+
+    else:
+        formulario = ConvocatoriaForm()
+
+    context = {
+        "titulo": "Nueva convocatoria",
+        "formulario": formulario,
+        "modo_edicion": False,
+    }
+
+    return render(
+        request,
+        "convocatoria_form.html",
+        context
+    )
+
+
+# ==========================================
+# EDITAR CONVOCATORIA
+# ==========================================
+
+@login_required
+def editar_convocatoria(request, convocatoria_id):
+
+    if not puede_gestionar_convocatorias(request.user):
+        raise PermissionDenied(
+            "No tienes permisos para editar convocatorias."
+        )
+
+    convocatoria = get_object_or_404(
+        Convocatoria,
+        pk=convocatoria_id
+    )
+
+    if request.method == "POST":
+
+        formulario = ConvocatoriaForm(
+            request.POST,
+            instance=convocatoria
+        )
+
+        if formulario.is_valid():
+
+            formulario.save()
+
+            messages.success(
+                request,
+                "Convocatoria actualizada correctamente."
+            )
+
+            return redirect("convocatorias")
+
+    else:
+        formulario = ConvocatoriaForm(
+            instance=convocatoria
+        )
+
+    context = {
+        "titulo": "Editar convocatoria",
+        "formulario": formulario,
+        "modo_edicion": True,
+        "convocatoria": convocatoria,
+    }
+
+    return render(
+        request,
+        "convocatoria_form.html",
+        context
+    )
+
+
+# ==========================================
+# ABRIR O CERRAR CONVOCATORIA
+# ==========================================
+
+@login_required
+@require_POST
+def cambiar_estado_convocatoria(request, convocatoria_id):
+
+    if not puede_gestionar_convocatorias(request.user):
+        raise PermissionDenied(
+            "No tienes permisos para cambiar convocatorias."
+        )
+
+    convocatoria = get_object_or_404(
+        Convocatoria,
+        pk=convocatoria_id
+    )
+
+    convocatoria = services.alternar_convocatoria(
+        convocatoria
+    )
+
+    estado = (
+        "abierta"
+        if convocatoria.activa
+        else "cerrada"
+    )
+
+    messages.success(
+        request,
+        f"La convocatoria ha sido {estado} correctamente."
+    )
+
+    return redirect("convocatorias")
+
+
+# ==========================================
+# CONSULTAR INSCRITOS EN CONVOCATORIA
+# ==========================================
+
+@login_required
+def inscritos_convocatoria(request, convocatoria_id):
+
+    if not puede_consultar_convocatorias(request.user):
+        raise PermissionDenied(
+            "No tienes permisos para consultar inscritos."
+        )
+
+    convocatoria = get_object_or_404(
+        Convocatoria,
+        pk=convocatoria_id
+    )
+
+    expedientes = Expediente.objects.filter(
+        convocatoria=convocatoria
+    ).select_related(
+        "estudiante"
+    ).order_by(
+        "estudiante__apellidos",
+        "estudiante__nombres"
+    )
+
+    context = {
+        "titulo": "Estudiantes inscritos",
+        "convocatoria": convocatoria,
+        "expedientes": expedientes,
+    }
+
+    return render(
+        request,
+        "convocatoria_inscritos.html",
+        context
+    )
+
+
+# ==========================================
+# LISTADO DE EXPEDIENTES
+# ==========================================
+
+@login_required
+def lista_expedientes(request):
+
+    es_alumno = es_estudiante(request.user)
+
+    if not es_alumno and not puede_consultar_expedientes(
+        request.user
+    ):
+        raise PermissionDenied(
+            "No tienes permisos para consultar expedientes."
+        )
+
+    expedientes = Expediente.objects.select_related(
+        "estudiante",
+        "convocatoria"
+    ).order_by("-fecha_registro")
+
+    if es_alumno:
+
+        expedientes = expedientes.filter(
+            estudiante__usuario=request.user
+        )
+
+    else:
+
+        estado = request.GET.get("estado", "")
+        modalidad = request.GET.get("modalidad", "")
+        convocatoria_id = request.GET.get("convocatoria", "")
+
+        estados_validos = dict(Expediente.ESTADOS)
+        modalidades_validas = dict(Expediente.MODALIDADES)
+
+        if estado in estados_validos:
+            expedientes = expedientes.filter(
+                estado=estado
+            )
+
+        if modalidad in modalidades_validas:
+            expedientes = expedientes.filter(
+                modalidad=modalidad
+            )
+
+        if convocatoria_id.isdigit():
+            expedientes = expedientes.filter(
+                convocatoria_id=int(convocatoria_id)
+            )
+
+    context = {
+        "titulo": (
+            "Mis expedientes"
+            if es_alumno
+            else "Gestión de expedientes"
+        ),
+        "expedientes": expedientes,
+        "es_alumno": es_alumno,
+        "estados": Expediente.ESTADOS,
+        "modalidades": Expediente.MODALIDADES,
+        "convocatorias": Convocatoria.objects.order_by(
+            "-fecha_inicio"
+        ),
+        "filtro_estado": request.GET.get("estado", ""),
+        "filtro_modalidad": request.GET.get("modalidad", ""),
+        "filtro_convocatoria": request.GET.get(
+            "convocatoria", ""
+        ),
+    }
+
+    return render(
+        request,
+        "expedientes.html",
+        context
+    )
+
+
+# ==========================================
+# INSCRIPCIÓN DEL ESTUDIANTE
+# ==========================================
+
+@login_required
+def inscribir_estudiante(request):
+
+    if not es_estudiante(request.user):
+        raise PermissionDenied(
+            "Solo los estudiantes pueden inscribirse."
+        )
+
+    estudiante = Estudiante.objects.filter(
+        usuario=request.user
+    ).first()
+
+    if estudiante is None:
+
+        messages.error(
+            request,
+            "Tu usuario no tiene un perfil de estudiante "
+            "asociado. Contacta al área de Titulación."
+        )
+
+        return redirect("expedientes")
+
+    # Diagrama, etapa 1: con nivel menor a 3 el estudiante
+    # ve sus datos, pero no puede registrarse.
+    if not estudiante.puede_iniciar_titulacion:
+        convocatorias_disponibles = Convocatoria.objects.none()
+    else:
+        convocatorias_disponibles = (
+            services.convocatorias_disponibles(estudiante)
+        )
+
+    if request.method == "POST":
+
+        formulario = InscripcionForm(
+            request.POST,
+            convocatorias_disponibles=convocatorias_disponibles
+        )
+
+        if formulario.is_valid():
+
+            try:
+
+                services.inscribir_estudiante(
+                    estudiante,
+                    formulario.cleaned_data["convocatoria"],
+                    formulario.cleaned_data["modalidad"],
+                )
+
+            except ValidationError as error:
+
+                formulario.add_error("convocatoria", error)
+
+            else:
+
+                messages.success(
+                    request,
+                    "Inscripción registrada correctamente."
+                )
+
+                return redirect("expedientes")
+
+    else:
+
+        formulario = InscripcionForm(
+            convocatorias_disponibles=convocatorias_disponibles
+        )
+
+    context = {
+        "titulo": "Nueva inscripción",
+        "estudiante": estudiante,
+        "formulario": formulario,
+        "hay_convocatorias": convocatorias_disponibles.exists(),
+    }
+
+    return render(
+        request,
+        "inscripcion_form.html",
+        context
+    )
+
+
+# ==========================================
+# DETALLE DEL EXPEDIENTE
+# ==========================================
+
+@login_required
+def detalle_expediente(request, expediente_id):
+
+    expediente = get_object_or_404(
+        Expediente.objects.select_related(
+            "estudiante",
+            "convocatoria"
+        ),
+        pk=expediente_id
+    )
+
+    if es_estudiante(request.user):
+
+        if expediente.estudiante.usuario_id != request.user.id:
+            raise PermissionDenied(
+                "No puedes consultar expedientes de otros estudiantes."
+            )
+
+    elif not puede_consultar_expedientes(request.user):
+
+        raise PermissionDenied(
+            "No tienes permisos para consultar este expediente."
+        )
+
+    context = {
+        "titulo": "Detalle del expediente",
+        "expediente": expediente,
+        "historial": expediente.historial.select_related(
+            "usuario"
+        ).prefetch_related("correos"),
+    }
+
+    return render(
+        request,
+        "expediente_detalle.html",
+        context
+    )
+
+
+# ==========================================
+# ETAPA 1: RESULTADO DEL PLAN (COORDINADOR)
+# ==========================================
+
+@login_required
+def registrar_resultado_plan(request, expediente_id):
+
+    if not puede_registrar_resultado_plan(request.user):
+        raise PermissionDenied(
+            "Solo el Coordinador de carrera registra "
+            "el resultado del plan."
+        )
+
+    expediente = get_object_or_404(
+        Expediente.objects.select_related(
+            "estudiante",
+            "convocatoria"
+        ),
+        pk=expediente_id
+    )
+
+    if expediente.estado != "REGISTRADO":
+
+        messages.info(
+            request,
+            "El resultado del plan ya fue registrado."
+        )
+
+        return redirect(
+            "detalle_expediente",
+            expediente_id=expediente.id
+        )
+
+    if request.method == "POST":
+
+        formulario = ResultadoPlanForm(request.POST)
+
+        if formulario.is_valid():
+
+            try:
+
+                services.registrar_resultado_plan(
+                    expediente,
+                    formulario.cleaned_data["tema"],
+                    formulario.cleaned_data["resultado"]
+                    == "PLAN_APROBADO",
+                    request.user,
+                    formulario.cleaned_data["observacion"],
+                )
+
+            except ValidationError as error:
+
+                formulario.add_error(None, error)
+
+            else:
+
+                messages.success(
+                    request,
+                    "Resultado del plan registrado correctamente."
+                )
+
+                return redirect(
+                    "detalle_expediente",
+                    expediente_id=expediente.id
+                )
+
+    else:
+
+        formulario = ResultadoPlanForm(
+            initial={"tema": expediente.tema}
+        )
+
+    context = {
+        "titulo": "Resultado del plan",
+        "subtitulo": (
+            "Etapa 1 · Registro en la convocatoria. "
+            "Registra el tema y si el plan fue aprobado o negado. "
+            "Si se niega, el proceso termina en esta convocatoria."
+        ),
+        "expediente": expediente,
+        "formulario": formulario,
+        "texto_boton": "Guardar resultado del plan",
+    }
+
+    return render(
+        request,
+        "expediente_etapa.html",
+        context
+    )
+
+
+# ==========================================
+# ETAPA 2: VERIFICACIÓN DE APTITUD (TITULACIÓN)
+# ==========================================
+
+@login_required
+def verificar_aptitud(request, expediente_id):
+
+    if not puede_verificar_aptitud(request.user):
+        raise PermissionDenied(
+            "Solo la Unidad de Titulación verifica la aptitud."
+        )
+
+    expediente = get_object_or_404(
+        Expediente.objects.select_related(
+            "estudiante",
+            "convocatoria"
+        ),
+        pk=expediente_id
+    )
+
+    if expediente.estado != "PLAN_APROBADO":
+
+        messages.info(
+            request,
+            "La aptitud se verifica cuando el plan está "
+            "aprobado y todavía no se ha declarado."
+        )
+
+        return redirect(
+            "detalle_expediente",
+            expediente_id=expediente.id
+        )
+
+    if request.method == "POST":
+
+        formulario = AptitudForm(request.POST)
+
+        if formulario.is_valid():
+
+            try:
+
+                services.verificar_aptitud(
+                    expediente,
+                    formulario.cleaned_data,
+                    request.user,
+                    formulario.cleaned_data["observaciones"],
+                )
+
+            except ValidationError as error:
+
+                formulario.add_error(None, error)
+
+            else:
+
+                messages.success(
+                    request,
+                    "Verificación de aptitud registrada correctamente."
+                )
+
+                return redirect(
+                    "detalle_expediente",
+                    expediente_id=expediente.id
+                )
+
+    else:
+
+        formulario = AptitudForm()
+
+    context = {
+        "titulo": "Verificación de aptitud",
+        "subtitulo": (
+            "Etapa 2 · Aptitud. Marca los requisitos que el "
+            "estudiante cumple. Es apto solo si cumple todos; "
+            "si falta alguno, el proceso termina y debes "
+            "indicar el motivo en las observaciones."
+        ),
+        "expediente": expediente,
+        "formulario": formulario,
+        "texto_boton": "Guardar verificación",
+    }
+
+    return render(
+        request,
+        "expediente_etapa.html",
+        context
+    )

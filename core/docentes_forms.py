@@ -1,0 +1,135 @@
+
+from django import forms
+from django.contrib.auth.models import User
+
+
+class DocenteForm(forms.Form):
+
+    username = forms.CharField(
+        max_length=150,
+        label="Nombre de usuario",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Ej. docente_apellido",
+            "autocomplete": "off",
+        }),
+    )
+
+    first_name = forms.CharField(
+        max_length=150,
+        label="Nombres",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+        }),
+    )
+
+    last_name = forms.CharField(
+        max_length=150,
+        label="Apellidos",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+        }),
+    )
+
+    email = forms.EmailField(
+        label="Correo institucional",
+        widget=forms.EmailInput(attrs={
+            "class": "form-control",
+        }),
+    )
+
+    carrera = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Carrera",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Ej. Desarrollo de Software",
+        }),
+    )
+
+    especialidad = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Especialidad",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Ej. Bases de datos",
+        }),
+    )
+
+    titulo_academico = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Título académico",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Ej. Magíster en Ingeniería de Software",
+        }),
+    )
+
+    disponible = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Disponible para nuevas tutorías",
+        widget=forms.CheckboxInput(attrs={
+            "class": "form-check-input",
+        }),
+    )
+
+    def __init__(self, *args, usuario_actual=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.usuario_actual = usuario_actual
+
+        if usuario_actual is not None:
+
+            # Django utilizará este valor original
+            # aunque el campo esté deshabilitado.
+            self.fields["username"].initial = (
+                usuario_actual.username
+            )
+
+            # El usuario no puede modificar
+            # su identificador desde el formulario.
+            self.fields["username"].disabled = True
+
+    def clean_username(self):
+
+        username = self.cleaned_data["username"].strip()
+
+        if self.usuario_actual is not None:
+            return self.usuario_actual.username
+
+        if User.objects.filter(
+            username__iexact=username
+        ).exists():
+
+            raise forms.ValidationError(
+                "Ya existe un usuario con este nombre."
+            )
+
+        return username
+
+    def clean_email(self):
+
+        email = self.cleaned_data["email"].strip().lower()
+
+        usuarios = User.objects.filter(
+            email__iexact=email
+        )
+
+        if self.usuario_actual is not None:
+
+            usuarios = usuarios.exclude(
+                pk=self.usuario_actual.pk
+            )
+
+        if usuarios.exists():
+
+            raise forms.ValidationError(
+                "Este correo ya está registrado."
+            )
+
+        return email

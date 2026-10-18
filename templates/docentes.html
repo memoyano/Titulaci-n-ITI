@@ -1,0 +1,186 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Gestión de docentes{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2>Gestión de docentes</h2>
+        <p class="text-muted mb-0">
+            Administración del personal docente y su
+            disponibilidad para tutorías.
+        </p>
+    </div>
+
+    <a
+        href="{% url 'crear_docente' %}"
+        class="btn btn-primary"
+    >
+        + Nuevo docente
+    </a>
+
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+
+        <form method="get" class="row g-3 align-items-end">
+
+            <div class="col-md-9">
+                <label for="buscar" class="form-label">
+                    Buscar docente
+                </label>
+
+                <input
+                    type="text"
+                    id="buscar"
+                    name="buscar"
+                    class="form-control"
+                    placeholder="Nombre, usuario, correo, carrera o especialidad"
+                    value="{{ busqueda }}"
+                >
+            </div>
+
+            <div class="col-md-3">
+                <button
+                    type="submit"
+                    class="btn btn-primary w-100"
+                >
+                    Buscar
+                </button>
+            </div>
+
+        </form>
+
+        {% if busqueda %}
+            <a
+                href="{% url 'docentes' %}"
+                class="btn btn-link mt-2 px-0"
+            >
+                Limpiar búsqueda
+            </a>
+        {% endif %}
+
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+
+        <h5 class="mb-3">Docentes registrados</h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Docente</th>
+                        <th>Usuario</th>
+                        <th>Correo</th>
+                        <th>Carrera</th>
+                        <th>Especialidad</th>
+                        <th>Disponibilidad</th>
+                        <th>Tutorías</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for docente in docentes %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {% if docente.usuario.get_full_name %}
+                                        {{ docente.usuario.get_full_name }}
+                                    {% else %}
+                                        {{ docente.usuario.username }}
+                                    {% endif %}
+                                </strong>
+
+                                {% if not docente.usuario.is_active %}
+                                    <div class="small text-danger">
+                                        Cuenta inactiva
+                                    </div>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ docente.usuario.username }}
+                            </td>
+
+                            <td>
+                                {{ docente.usuario.email|default:"Sin registrar" }}
+                            </td>
+
+                            <td>
+                                {{ docente.carrera|default:"Sin especificar" }}
+                            </td>
+
+                            <td>
+                                {{ docente.especialidad|default:"Sin especificar" }}
+                            </td>
+
+                            <td>
+                                {% if not docente.usuario.is_active %}
+
+                                    <span class="badge bg-danger">
+                                        Cuenta inactiva
+                                    </span>
+
+                                {% elif docente.disponible %}
+
+                                    <span class="badge bg-success">
+                                        Disponible
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-secondary">
+                                        No disponible
+                                    </span>
+
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ docente.total_tutorias }}
+                            </td>
+
+                            <td>
+                                <a
+                                    href="{% url 'editar_docente' docente.id %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    Editar
+                                </a>
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                No se encontraron docentes.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

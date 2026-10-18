@@ -1,0 +1,207 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Expedientes{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2>{{ titulo }}</h2>
+        <p class="text-muted">
+            Seguimiento del proceso de titulación.
+        </p>
+    </div>
+
+    {% if es_alumno %}
+        <a
+            href="{% url 'inscribir_estudiante' %}"
+            class="btn btn-primary"
+        >
+            + Nueva inscripción
+        </a>
+    {% endif %}
+
+</div>
+
+{% if not es_alumno %}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+
+        <form method="get" class="row g-3">
+
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+
+                <select name="estado" class="form-select">
+                    <option value="">Todos</option>
+
+                    {% for valor, nombre in estados %}
+                        <option
+                            value="{{ valor }}"
+                            {% if filtro_estado == valor %}selected{% endif %}
+                        >
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Modalidad</label>
+
+                <select name="modalidad" class="form-select">
+                    <option value="">Todas</option>
+
+                    {% for valor, nombre in modalidades %}
+                        <option
+                            value="{{ valor }}"
+                            {% if filtro_modalidad == valor %}selected{% endif %}
+                        >
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Convocatoria</label>
+
+                <select name="convocatoria" class="form-select">
+                    <option value="">Todas</option>
+
+                    {% for convocatoria in convocatorias %}
+                        <option
+                            value="{{ convocatoria.id }}"
+                            {% if filtro_convocatoria == convocatoria.id|stringformat:"s" %}selected{% endif %}
+                        >
+                            {{ convocatoria.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+                <button
+                    type="submit"
+                    class="btn btn-primary w-100"
+                >
+                    Filtrar
+                </button>
+            </div>
+
+        </form>
+
+        <a
+            href="{% url 'expedientes' %}"
+            class="d-inline-block mt-3"
+        >
+            Limpiar filtros
+        </a>
+
+    </div>
+</div>
+
+{% endif %}
+
+<div class="table-card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+
+                    {% if not es_alumno %}
+                        <th>Estudiante</th>
+                    {% endif %}
+
+                    <th>Convocatoria</th>
+                    <th>Modalidad</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for expediente in expedientes %}
+
+                <tr>
+
+                    <td>#{{ expediente.id }}</td>
+
+                    {% if not es_alumno %}
+                        <td>{{ expediente.estudiante }}</td>
+                    {% endif %}
+
+                    <td>{{ expediente.convocatoria.nombre }}</td>
+
+                    <td>{{ expediente.get_modalidad_display }}</td>
+
+                    <td>
+                        <span class="badge bg-{{ expediente.color_estado }}">
+                            {{ expediente.get_estado_display }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ expediente.fecha_registro|date:"d/m/Y" }}
+                    </td>
+
+                    <td>
+                        <a
+                            href="{% url 'detalle_expediente' expediente.id %}"
+                            class="btn btn-sm btn-outline-primary"
+                        >
+                            Ver detalle
+                        </a>
+
+                        {% if permisos.registrar_plan and expediente.estado == "REGISTRADO" %}
+                            <a
+                                href="{% url 'registrar_resultado_plan' expediente.id %}"
+                                class="btn btn-sm btn-outline-secondary"
+                            >
+                                Resultado del plan
+                            </a>
+                        {% endif %}
+
+                        {% if permisos.verificar_aptitud and expediente.estado == "PLAN_APROBADO" %}
+                            <a
+                                href="{% url 'verificar_aptitud' expediente.id %}"
+                                class="btn btn-sm btn-outline-secondary"
+                            >
+                                Verificar aptitud
+                            </a>
+                        {% endif %}
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td
+                        colspan="7"
+                        class="text-center py-4"
+                    >
+                        No se encontraron expedientes.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
