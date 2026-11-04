@@ -45,17 +45,17 @@ class Command(BaseCommand):
 
         datos = [
             ("Ana", "Morales", "EN_DESARROLLO", "PIG"),
-            ("Carlos", "Ramirez", "APTO", "COMPLEXIVO"),
+            ("Carlos", "Ramirez", "IDONEO", "COMPLEXIVO"),
             ("Maria", "Torres", "PLAN_APROBADO", "PIG"),
-            ("Luis", "Vargas", "REGISTRADO", "COMPLEXIVO"),
+            ("Luis", "Vargas", "OPCION_SELECCIONADA", "COMPLEXIVO"),
             ("Sofia", "Castillo", "DEFENSA_PROGRAMADA", "PIG"),
             ("Daniel", "Herrera", "TEORICO_APROBADO", "COMPLEXIVO"),
             ("Valeria", "Mendoza", "EN_LECTURA", "PIG"),
             ("Jorge", "Paredes", "REPROBADO", "COMPLEXIVO"),
             ("Camila", "Rojas", "GRADUADO", "PIG"),
             ("Andres", "Lopez", "PLAN_APROBADO", "COMPLEXIVO"),
-            ("Paula", "Salazar", "APTO", "PIG"),
-            ("Mateo", "Reyes", "REGISTRADO", "COMPLEXIVO"),
+            ("Paula", "Salazar", "IDONEO", "PIG"),
+            ("Mateo", "Reyes", "OPCION_SELECCIONADA", "COMPLEXIVO"),
         ]
 
         for indice, (nombre, apellido, estado, modalidad) in enumerate(
@@ -84,7 +84,7 @@ class Command(BaseCommand):
                     "cedula": f"990000{indice:04d}",
                     "nombres": nombre,
                     "apellidos": apellido,
-                    "carrera": "Desarrollo de Software",
+                    "carrera": "Tecnología Superior en Desarrollo de Software",
                     "nivel": 4,
                     "correo": usuario.email,
                 }
@@ -105,7 +105,7 @@ class Command(BaseCommand):
                     "observaciones": "Registro de demostracion",
                     "tema": (
                         ""
-                        if estado == "REGISTRADO"
+                        if estado == "OPCION_SELECCIONADA"
                         else f"Tema de demostracion de {nombre}"
                     ),
                 }

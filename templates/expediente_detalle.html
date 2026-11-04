@@ -13,10 +13,17 @@
         </p>
     </div>
 
-    <a href="{% url 'expedientes' %}"
-       class="btn btn-outline-secondary">
-        Volver a expedientes
-    </a>
+    {% if permisos.consultar_expedientes or permisos.es_estudiante %}
+        <a href="{% url 'expedientes' %}"
+           class="btn btn-outline-secondary">
+            Volver a expedientes
+        </a>
+    {% else %}
+        <a href="{% url 'mis_tutorias' %}"
+           class="btn btn-outline-secondary">
+            Volver a mis expedientes
+        </a>
+    {% endif %}
 </div>
 
 <div class="card border-0 shadow-sm mb-4">
@@ -84,7 +91,7 @@
             {{ expediente.observaciones|default:"Sin observaciones registradas."|linebreaksbr }}
         </p>
 
-        {% if permisos.registrar_plan and expediente.estado == "REGISTRADO" %}
+        {% if permisos.registrar_plan and expediente.estado == "OPCION_SELECCIONADA" %}
 
             <a
                 href="{% url 'registrar_resultado_plan' expediente.id %}"
@@ -101,13 +108,152 @@
                 href="{% url 'verificar_aptitud' expediente.id %}"
                 class="btn btn-primary mt-2"
             >
-                Verificar aptitud
+                Declarar idoneidad
             </a>
 
         {% endif %}
 
+        {% for slug, etapa in acciones %}
+
+            <a
+                href="{% url 'registrar_etapa' expediente.id slug %}"
+                class="btn btn-primary mt-2"
+            >
+                {{ etapa.titulo }}
+            </a>
+
+        {% endfor %}
+
     </div>
 </div>
+
+
+{% if expediente.etapa >= 5 %}
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-body p-4">
+
+        <h5 class="mb-4">Seguimiento de etapas</h5>
+
+        <div class="row g-3">
+
+            {% if expediente.fecha_limite %}
+                <div class="col-md-6">
+                    <strong>
+                        {% if expediente.modalidad == "PIG" %}Fecha límite de entrega{% else %}Fecha del componente práctico{% endif %}
+                    </strong>
+                    <p>{{ expediente.fecha_limite|date:"d/m/Y" }}</p>
+                </div>
+            {% endif %}
+
+            {% if expediente.modalidad == "COMPLEXIVO" %}
+
+                <div class="col-md-6">
+                    <strong>Nota del examen teórico</strong>
+                    <p>{{ expediente.nota_teorico|default_if_none:"Pendiente" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Asesor del componente práctico</strong>
+                    <p>
+                        {% if expediente.asesor %}
+                            {{ expediente.asesor.get_full_name|default:expediente.asesor.username }}
+                        {% else %}
+                            Pendiente
+                        {% endif %}
+                    </p>
+                </div>
+
+            {% else %}
+
+                <div class="col-md-6">
+                    <strong>Nota del tutor</strong>
+                    <p>{{ expediente.nota_tutor|default_if_none:"Pendiente" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Lector especialista</strong>
+                    <p>
+                        {% if expediente.lector_especialista %}
+                            {{ expediente.lector_especialista.get_full_name|default:expediente.lector_especialista.username }}
+                            · nota {{ expediente.nota_lector_especialista|default_if_none:"pendiente" }}
+                        {% else %}
+                            Pendiente
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Lector metodológico</strong>
+                    <p>
+                        {% if expediente.lector_metodologico %}
+                            {{ expediente.lector_metodologico.get_full_name|default:expediente.lector_metodologico.username }}
+                            · nota {{ expediente.nota_lector_metodologico|default_if_none:"pendiente" }}
+                        {% else %}
+                            Pendiente
+                        {% endif %}
+                    </p>
+                </div>
+
+            {% endif %}
+
+            {% if expediente.fecha_defensa %}
+
+                <div class="col-md-6">
+                    <strong>Fecha de defensa</strong>
+                    <p>{{ expediente.fecha_defensa|date:"d/m/Y" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Tribunal</strong>
+                    <p>
+                        {% for miembro in expediente.tribunal.all %}
+                            {{ miembro.get_full_name|default:miembro.username }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        {% if acta %}
+
+            <hr>
+
+            <h6 class="mb-3">Acta de grado</h6>
+
+            <table class="table table-sm mb-0" style="max-width: 480px">
+                <tr>
+                    <td>Promedio de la malla curricular</td>
+                    <td class="text-end">{{ acta.nota_malla }}</td>
+                </tr>
+                <tr>
+                    <td>
+                        {% if expediente.modalidad == "COMPLEXIVO" %}Examen teórico{% else %}Nota del tutor{% endif %}
+                    </td>
+                    <td class="text-end">{{ acta.nota_trabajo }}</td>
+                </tr>
+                <tr>
+                    <td>
+                        {% if expediente.modalidad == "COMPLEXIVO" %}Componente práctico{% else %}Defensa{% endif %}
+                    </td>
+                    <td class="text-end">{{ acta.nota_defensa }}</td>
+                </tr>
+                <tr class="fw-bold">
+                    <td>Nota de grado</td>
+                    <td class="text-end">{{ acta.nota_grado }}</td>
+                </tr>
+            </table>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endif %}
 
 
 {% if expediente.modalidad == "PIG" %}
@@ -170,7 +316,7 @@
                         por parte de la Unidad de Titulación.
                     </div>
 
-                    {% if permisos.asignar_tutor and expediente.estado == "APTO" %}
+                    {% if permisos.asignar_tutor and expediente.estado == "IDONEO" %}
 
                         <a
                             href="{% url 'asignar_tutor' expediente.id %}"
@@ -185,7 +331,7 @@
 
             {% else %}
 
-                {% if expediente.estado == "APTO" %}
+                {% if expediente.estado == "IDONEO" %}
 
                     <p>
                         Este expediente está habilitado para
@@ -218,7 +364,7 @@
 
                     <p class="text-muted">
                         La propuesta de tutor se habilita
-                        cuando el expediente alcanza el estado APTO.
+                        cuando el expediente alcanza el estado IDÓNEO.
                     </p>
 
                 {% endif %}

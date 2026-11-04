@@ -1,14 +1,15 @@
 
 {% extends "base.html" %}
 
-{% block title %}SIGET-ITI | Mis tutorías{% endblock %}
+{% block title %}SIGET-ITI | Mis expedientes como docente{% endblock %}
 
 {% block content %}
 
-<h2>Mis tutorías asignadas</h2>
+<h2>Mis expedientes como docente</h2>
 
 <p class="text-muted">
-    Proyectos Integradores de Grado bajo tu responsabilidad.
+    Expedientes en los que participas como tutor, asesor,
+    lector o miembro del tribunal.
 </p>
 
 <div class="card border-0 shadow-sm">
@@ -23,31 +24,52 @@
                     <tr>
                         <th>Expediente</th>
                         <th>Estudiante</th>
-                        <th>Convocatoria</th>
-                        <th>Fecha de asignación</th>
+                        <th>Tu rol</th>
+                        <th>Estado</th>
+                        <th>Pendiente</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    {% for item in asignaciones %}
+                    {% for fila in filas %}
 
                     <tr>
 
                         <td>
-                            #{{ item.expediente.id }}
+                            <a href="{% url 'detalle_expediente' fila.expediente.id %}">
+                                #{{ fila.expediente.id }}
+                            </a>
                         </td>
 
                         <td>
-                            {{ item.expediente.estudiante }}
+                            {{ fila.expediente.estudiante }}
+                            <small class="text-muted d-block">
+                                {{ fila.expediente.get_modalidad_display }}
+                            </small>
                         </td>
 
                         <td>
-                            {{ item.expediente.convocatoria.nombre }}
+                            {{ fila.roles|join:", " }}
                         </td>
 
                         <td>
-                            {{ item.fecha_asignacion|date:"d/m/Y H:i" }}
+                            <span class="badge bg-{{ fila.expediente.color_estado }}">
+                                {{ fila.expediente.get_estado_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% for slug, etapa in fila.acciones %}
+                                <a
+                                    href="{% url 'registrar_etapa' fila.expediente.id slug %}"
+                                    class="btn btn-sm btn-primary"
+                                >
+                                    {{ etapa.titulo }}
+                                </a>
+                            {% empty %}
+                                <span class="text-muted">—</span>
+                            {% endfor %}
                         </td>
 
                     </tr>
@@ -55,8 +77,8 @@
                     {% empty %}
 
                     <tr>
-                        <td colspan="4" class="text-center py-4">
-                            Todavía no tienes proyectos asignados.
+                        <td colspan="5" class="text-center py-4">
+                            Todavía no tienes expedientes asignados.
                         </td>
                     </tr>
 

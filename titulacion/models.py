@@ -6,6 +6,37 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
 
 
+# Las notas van de 0 a 10 con dos decimales.
+NOTA_VALIDADORES = [MinValueValidator(0), MaxValueValidator(10)]
+
+
+# Oferta académica del ITI (iti.edu.ec, noviembre 2026):
+# presencial, híbrida y en línea. Se elige de una lista
+# para evitar errores de escritura.
+CARRERAS = [
+    (nombre, nombre)
+    for nombre in [
+        "Técnico Superior en Enfermería",
+        "Técnico Superior en Guía Nacional de Turismo",
+        "Técnico Superior en Instalación y Mantenimiento de Redes",
+        "Técnico Superior en Ventas",
+        "Tecnología Superior en Administración",
+        "Tecnología Superior en Contabilidad",
+        "Tecnología Superior en Desarrollo de Software",
+        "Tecnología Superior en Diseño Gráfico",
+        "Tecnología Superior en Educación Básica",
+        "Tecnología Superior en Educación Inicial",
+        "Tecnología Superior en Electricidad",
+        "Tecnología Superior en Gastronomía",
+        "Tecnología Superior en Gestión de Talento Humano",
+        "Tecnología Superior en Gestión Pública",
+        "Tecnología Superior en Marketing",
+        "Tecnología Superior en Procesamiento de Alimentos",
+        "Tecnología Superior en Redes y Telecomunicaciones",
+        "Tecnología Superior en Turismo",
+    ]
+]
+
 # ==========================================
 # ESTUDIANTES
 # ==========================================
@@ -18,22 +49,48 @@ class Estudiante(models.Model):
         related_name="perfil_estudiante",
     )
 
-    cedula = models.CharField(
+    TIPOS_IDENTIFICACION = [
+        ("CEDULA", "Cédula"),
+        ("PASAPORTE", "Pasaporte"),
+    ]
+
+    tipo_identificacion = models.CharField(
         max_length=10,
+        choices=TIPOS_IDENTIFICACION,
+        default="CEDULA",
+    )
+
+    # Número de cédula o de pasaporte. Es también el
+    # usuario con el que el estudiante ingresa al sistema.
+    cedula = models.CharField(
+        max_length=20,
         unique=True,
+        verbose_name="Número de identificación",
     )
 
     nombres = models.CharField(max_length=100)
     apellidos = models.CharField(max_length=100)
-    carrera = models.CharField(max_length=150)
+    carrera = models.CharField(max_length=150, choices=CARRERAS)
 
-    # Nivel en el que está matriculado. La titulación
-    # empieza en tercer nivel (Emprendimiento Tecnológico 1).
+    # Nivel en el que está matriculado (las carreras del ITI
+    # tienen cuatro). La titulación empieza en tercer nivel
+    # (Emprendimiento Tecnológico 1).
+    NIVELES = [(n, f"Nivel {n}") for n in range(1, 5)]
+
     nivel = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(10)],
+        choices=NIVELES,
+        validators=[MinValueValidator(1), MaxValueValidator(4)],
     )
 
-    correo = models.EmailField()
+    correo = models.EmailField(verbose_name="Correo personal")
+
+    correo_institucional = models.EmailField(blank=True)
+
+    celular = models.CharField(max_length=15, blank=True)
+
+    # La contraseña inicial es temporal (el número de
+    # identificación): debe cambiarse en el primer ingreso.
+    debe_cambiar_clave = models.BooleanField(default=False)
 
     NIVEL_MINIMO_TITULACION = 3
 
@@ -71,61 +128,69 @@ class Expediente(models.Model):
         ("COMPLEXIVO", "Examen Complexivo"),
     ]
 
-    # Estados del proceso según el diagrama de flujo
+    # Estados del proceso según el diagrama de flujo v2
     # (columnas = etapas, decisiones = bifurcaciones).
+    # La etapa 1 (registro del estudiante) crea la cuenta;
+    # el expediente nace en la etapa 2.
     ESTADOS = [
-        # Etapa 1: registro en la convocatoria
-        ("REGISTRADO", "Registrado en la convocatoria"),
+        # Etapa 2: selección de opción de titulación
+        ("OPCION_SELECCIONADA", "Opción de titulación seleccionada"),
+
+        # Etapa 3: registro de tema de titulación
         ("PLAN_APROBADO", "Plan aprobado"),
         ("PLAN_NEGADO", "Plan negado"),
 
-        # Etapa 2: aptitud
-        ("APTO", "Apto"),
-        ("NO_APTO", "No apto"),
+        # Etapa 4: declaración de idoneidad
+        ("IDONEO", "Idóneo"),
+        ("NO_IDONEO", "No idóneo"),
 
-        # Etapa 3A: desarrollo del proyecto integrador
+        # Etapa 5: asignación de responsable y fecha
+        # PIG
         ("EN_DESARROLLO", "En desarrollo con tutor"),
+        ("PRORROGA_1", "En primera prórroga"),
+        ("PRORROGA_2", "En segunda prórroga"),
+        # Complexivo
+        ("SEGUNDA_OPORTUNIDAD", "Segunda oportunidad del teórico"),
+        ("TEORICO_APROBADO", "Componente teórico aprobado"),
+        ("ASESOR_ASIGNADO", "Componente práctico con asesor"),
+
+        # Etapa 6: asignación de lectores y calificaciones (PIG)
         ("APROBADO_TUTOR", "Aprobado por el tutor"),
         ("EN_LECTURA", "En revisión de lectores"),
         ("APROBADO_LECTORES", "Aprobado por los lectores"),
-        ("CAMBIO_OPCION", "Debe cambiar de opción de titulación"),
 
-        # Etapa 3B: examen complexivo
-        ("SEGUNDA_OPORTUNIDAD", "Segunda oportunidad del teórico"),
-        ("TEORICO_APROBADO", "Componente teórico aprobado"),
-
-        # Etapa 4: defensa y cierre
+        # Etapa 7: registro de tribunal y fecha de defensa
         ("DEFENSA_PROGRAMADA", "Defensa programada"),
+
+        # Etapa 8: acta de grado
         ("GRADUADO", "Graduado"),
 
-        # Fin por nota menor a 7 en la etapa de desarrollo
+        # Fin por nota menor a 7 o por vencer la prórroga 2
         ("REPROBADO", "Reprobado"),
     ]
 
     # Cambios de estado permitidos desde cada estado.
     # Cualquier cambio que no esté aquí es rechazado.
     TRANSICIONES = {
-        "REGISTRADO": ["PLAN_APROBADO", "PLAN_NEGADO"],
-        "PLAN_APROBADO": ["APTO", "NO_APTO"],
-        "APTO": [
+        "OPCION_SELECCIONADA": ["PLAN_APROBADO", "PLAN_NEGADO"],
+        "PLAN_APROBADO": ["IDONEO", "NO_IDONEO"],
+        "IDONEO": [
             "EN_DESARROLLO",
             "TEORICO_APROBADO",
             "SEGUNDA_OPORTUNIDAD",
         ],
-        "EN_DESARROLLO": [
-            "APROBADO_TUTOR",
-            "REPROBADO",
-            "CAMBIO_OPCION",
-        ],
+        "EN_DESARROLLO": ["APROBADO_TUTOR", "PRORROGA_1", "REPROBADO"],
+        "PRORROGA_1": ["APROBADO_TUTOR", "PRORROGA_2", "REPROBADO"],
+        "PRORROGA_2": ["APROBADO_TUTOR", "REPROBADO"],
         "APROBADO_TUTOR": ["EN_LECTURA"],
         "EN_LECTURA": ["APROBADO_LECTORES", "REPROBADO"],
         "APROBADO_LECTORES": ["DEFENSA_PROGRAMADA"],
         "SEGUNDA_OPORTUNIDAD": ["TEORICO_APROBADO", "REPROBADO"],
-        "TEORICO_APROBADO": ["DEFENSA_PROGRAMADA"],
+        "TEORICO_APROBADO": ["ASESOR_ASIGNADO"],
+        "ASESOR_ASIGNADO": ["DEFENSA_PROGRAMADA"],
         "DEFENSA_PROGRAMADA": ["GRADUADO"],
         "PLAN_NEGADO": [],
-        "NO_APTO": [],
-        "CAMBIO_OPCION": [],
+        "NO_IDONEO": [],
         "REPROBADO": [],
         "GRADUADO": [],
     }
@@ -133,49 +198,63 @@ class Expediente(models.Model):
     # Estados que solo existen en una de las dos opciones.
     SOLO_PIG = {
         "EN_DESARROLLO",
+        "PRORROGA_1",
+        "PRORROGA_2",
         "APROBADO_TUTOR",
         "EN_LECTURA",
         "APROBADO_LECTORES",
-        "CAMBIO_OPCION",
     }
 
     SOLO_COMPLEXIVO = {
         "SEGUNDA_OPORTUNIDAD",
         "TEORICO_APROBADO",
+        "ASESOR_ASIGNADO",
     }
 
     # Estados en los que el proceso termina sin graduarse.
     FINALES_SIN_EXITO = {
         "PLAN_NEGADO",
-        "NO_APTO",
-        "CAMBIO_OPCION",
+        "NO_IDONEO",
         "REPROBADO",
     }
 
+    # Estados del PIG en los que el estudiante debe entregar
+    # el proyecto antes de la fecha límite vigente.
+    PLAZO_PIG = ["EN_DESARROLLO", "PRORROGA_1", "PRORROGA_2"]
+
     ETAPA_POR_ESTADO = {
-        "REGISTRADO": 1,
-        "PLAN_APROBADO": 1,
-        "PLAN_NEGADO": 1,
-        "APTO": 2,
-        "NO_APTO": 2,
-        "EN_DESARROLLO": 3,
-        "APROBADO_TUTOR": 3,
-        "EN_LECTURA": 3,
-        "APROBADO_LECTORES": 3,
-        "CAMBIO_OPCION": 3,
-        "SEGUNDA_OPORTUNIDAD": 3,
-        "TEORICO_APROBADO": 3,
-        "REPROBADO": 3,
-        "DEFENSA_PROGRAMADA": 4,
-        "GRADUADO": 4,
+        "OPCION_SELECCIONADA": 2,
+        "PLAN_APROBADO": 3,
+        "PLAN_NEGADO": 3,
+        "IDONEO": 4,
+        "NO_IDONEO": 4,
+        "EN_DESARROLLO": 5,
+        "PRORROGA_1": 5,
+        "PRORROGA_2": 5,
+        "SEGUNDA_OPORTUNIDAD": 5,
+        "TEORICO_APROBADO": 5,
+        "ASESOR_ASIGNADO": 5,
+        "REPROBADO": 5,
+        "APROBADO_TUTOR": 6,
+        "EN_LECTURA": 6,
+        "APROBADO_LECTORES": 6,
+        "DEFENSA_PROGRAMADA": 7,
+        "GRADUADO": 8,
     }
 
     NOMBRES_ETAPA = {
         1: "Registro en la convocatoria",
-        2: "Aptitud",
-        3: "Desarrollo",
-        4: "Defensa y cierre",
+        2: "Selección de opción de titulación",
+        3: "Registro de tema de titulación",
+        4: "Declaración de idoneidad",
+        5: "Asignación de responsable y fecha",
+        6: "Asignación de lectores y calificaciones",
+        7: "Registro de tribunal y fecha de defensa",
+        8: "Acta de grado",
     }
+
+    # Nota mínima para aprobar cada calificación.
+    NOTA_MINIMA = 7
 
     estudiante = models.ForeignKey(
         Estudiante,
@@ -197,7 +276,7 @@ class Expediente(models.Model):
     estado = models.CharField(
         max_length=20,
         choices=ESTADOS,
-        default="REGISTRADO",
+        default="OPCION_SELECCIONADA",
     )
 
     fecha_registro = models.DateTimeField(
@@ -212,6 +291,72 @@ class Expediente(models.Model):
         blank=True,
         verbose_name="Tema del trabajo de titulación",
     )
+
+    # Etapa 5: fecha que tiene el responsable para entregar.
+    # En el PIG cambia con cada prórroga; en el complexivo
+    # es la fecha del componente práctico.
+    fecha_limite = models.DateField(null=True, blank=True)
+
+    # Etapa 5 (complexivo): nota vigente del examen teórico
+    # (1.ª o 2.ª oportunidad) y asesor del componente práctico.
+    nota_teorico = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        null=True, blank=True,
+        validators=NOTA_VALIDADORES,
+    )
+
+    asesor = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="expedientes_asesorados",
+    )
+
+    # Etapa 6 (PIG): nota final de la rúbrica del tutor
+    # y de cada lector. Solo se registra la nota final.
+    nota_tutor = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        null=True, blank=True,
+        validators=NOTA_VALIDADORES,
+    )
+
+    lector_especialista = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="lecturas_especialista",
+    )
+
+    lector_metodologico = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="lecturas_metodologico",
+    )
+
+    nota_lector_especialista = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        null=True, blank=True,
+        validators=NOTA_VALIDADORES,
+    )
+
+    nota_lector_metodologico = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        null=True, blank=True,
+        validators=NOTA_VALIDADORES,
+    )
+
+    # Etapa 7: tribunal y fecha de defensa.
+    tribunal = models.ManyToManyField(
+        User,
+        blank=True,
+        related_name="tribunales",
+    )
+
+    fecha_defensa = models.DateField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -271,6 +416,14 @@ class Expediente(models.Model):
     @property
     def finalizado(self):
         return not self.TRANSICIONES.get(self.estado)
+
+    @property
+    def nota_trabajo(self):
+        # Nota que la secretaría no digita en el acta: se trae
+        # del teórico (complexivo) o del tutor (PIG).
+        if self.modalidad == "COMPLEXIVO":
+            return self.nota_teorico
+        return self.nota_tutor
 
     @property
     def color_estado(self):
@@ -336,7 +489,9 @@ class HistorialExpediente(models.Model):
 
 
 # ==========================================
-# VERIFICACIÓN DE APTITUD (ETAPA 2)
+# DECLARACIÓN DE IDONEIDAD (ETAPA 4)
+# El modelo conserva su nombre original
+# (VerificacionAptitud) para no renombrar la tabla.
 # ==========================================
 
 class VerificacionAptitud(models.Model):
@@ -391,8 +546,8 @@ class VerificacionAptitud(models.Model):
     fecha = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        verbose_name = "Verificación de aptitud"
-        verbose_name_plural = "Verificaciones de aptitud"
+        verbose_name = "Declaración de idoneidad"
+        verbose_name_plural = "Declaraciones de idoneidad"
 
     @property
     def requisitos_pendientes(self):
@@ -407,7 +562,7 @@ class VerificacionAptitud(models.Model):
         return not self.requisitos_pendientes
 
     def __str__(self):
-        return f"Aptitud del expediente #{self.expediente_id}"
+        return f"Idoneidad del expediente #{self.expediente_id}"
 
 
 # ==========================================
@@ -447,6 +602,63 @@ class CorreoEnviado(models.Model):
 
     def __str__(self):
         return f"{self.asunto} ({self.destinatarios})"
+
+
+# ==========================================
+# ACTA DE GRADO (ETAPA 8)
+# ==========================================
+
+class ActaGrado(models.Model):
+
+    expediente = models.OneToOneField(
+        Expediente,
+        on_delete=models.PROTECT,
+        related_name="acta_grado",
+    )
+
+    # La digita la secretaría: promedio de la malla curricular.
+    nota_malla = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        validators=NOTA_VALIDADORES,
+    )
+
+    # Se copia del expediente: nota del teórico (complexivo)
+    # o nota del tutor (PIG).
+    nota_trabajo = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        validators=NOTA_VALIDADORES,
+    )
+
+    # La digita la secretaría el día de la defensa: componente
+    # práctico (complexivo) o defensa (PIG). Por ahora es una
+    # sola nota del tribunal.
+    nota_defensa = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        validators=NOTA_VALIDADORES,
+    )
+
+    # Promedio de las tres notas anteriores.
+    nota_grado = models.DecimalField(
+        max_digits=4, decimal_places=2,
+        validators=NOTA_VALIDADORES,
+    )
+
+    registrada_por = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="actas_registradas",
+    )
+
+    fecha = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Acta de grado"
+        verbose_name_plural = "Actas de grado"
+
+    def __str__(self):
+        return f"Acta de grado del expediente #{self.expediente_id}"
 
 
 # ==========================================
@@ -527,19 +739,9 @@ class AsignacionTutor(models.Model):
                     "Solo los expedientes PIG pueden tener tutor."
                 )
 
-            if self.expediente.estado not in [
-                "APTO",
-                "EN_DESARROLLO",
-                "APROBADO_TUTOR",
-                "EN_LECTURA",
-                "APROBADO_LECTORES",
-                "CAMBIO_OPCION",
-                "DEFENSA_PROGRAMADA",
-                "GRADUADO",
-                "REPROBADO",
-            ]:
+            if (self.expediente.etapa or 0) < 4 or self.expediente.estado == "NO_IDONEO":
                 raise ValidationError(
-                    "El expediente debe estar APTO "
+                    "El expediente debe estar IDÓNEO "
                     "o en una etapa posterior."
                 )
 

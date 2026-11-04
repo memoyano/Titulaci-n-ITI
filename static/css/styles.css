@@ -3,12 +3,76 @@
    SIGET-ITI - ESTILOS GENERALES
    ========================================= */
 
+/* =========================================
+   COLORES INSTITUCIONALES DEL ITI
+   Vino y plomo, tomados de iti.edu.ec.
+   ========================================= */
+
+:root {
+    --iti-vino: #ad1d43;
+    --iti-vino-oscuro: #8a1636;
+    --iti-vino-claro: #f7e8ec;
+    --iti-plomo: #495966;
+    --iti-plomo-oscuro: #3a4752;
+    --iti-plomo-claro: #edf0f2;
+    --iti-fondo: #f7f7f7;
+
+    /* Bootstrap: el color "primary" pasa a ser el vino. */
+    --bs-primary: var(--iti-vino);
+    --bs-primary-rgb: 173, 29, 67;
+    --bs-link-color: var(--iti-vino);
+    --bs-link-color-rgb: 173, 29, 67;
+    --bs-link-hover-color: var(--iti-vino-oscuro);
+    --bs-link-hover-color-rgb: 138, 22, 54;
+    --bs-focus-ring-color: rgba(173, 29, 67, 0.25);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--iti-vino);
+    --bs-btn-border-color: var(--iti-vino);
+    --bs-btn-hover-bg: var(--iti-vino-oscuro);
+    --bs-btn-hover-border-color: var(--iti-vino-oscuro);
+    --bs-btn-active-bg: var(--iti-vino-oscuro);
+    --bs-btn-active-border-color: var(--iti-vino-oscuro);
+    --bs-btn-disabled-bg: var(--iti-vino);
+    --bs-btn-disabled-border-color: var(--iti-vino);
+    --bs-btn-focus-shadow-rgb: 173, 29, 67;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--iti-vino);
+    --bs-btn-border-color: var(--iti-vino);
+    --bs-btn-hover-bg: var(--iti-vino);
+    --bs-btn-hover-border-color: var(--iti-vino);
+    --bs-btn-active-bg: var(--iti-vino-oscuro);
+    --bs-btn-active-border-color: var(--iti-vino-oscuro);
+}
+
+/* Avisos informativos en plomo, no en celeste. */
+.alert-info {
+    --bs-alert-bg: var(--iti-plomo-claro);
+    --bs-alert-border-color: #d3d9de;
+    --bs-alert-color: var(--iti-plomo-oscuro);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--iti-vino);
+    box-shadow: 0 0 0 0.25rem rgba(173, 29, 67, 0.25);
+}
+
+.form-check-input:checked {
+    background-color: var(--iti-vino);
+    border-color: var(--iti-vino);
+}
+
 * {
     box-sizing: border-box;
 }
 
 body {
-    background-color: #f4f6f9;
+    background-color: var(--iti-fondo);
     font-family: Arial, sans-serif;
     margin: 0;
 }
@@ -22,7 +86,7 @@ body {
     height: 100vh;
     height: 100dvh;
 
-    background-color: #172b4d;
+    background-color: var(--iti-plomo);
     color: white;
 
     position: fixed;
@@ -71,7 +135,7 @@ body {
 
 .sidebar a {
     display: block;
-    color: #dce4f0;
+    color: #e4e8eb;
 
     padding: 12px;
     text-decoration: none;
@@ -86,7 +150,7 @@ body {
 
 .sidebar a:hover,
 .sidebar a.active {
-    background-color: #304b76;
+    background-color: var(--iti-vino);
     color: white;
 }
 
@@ -130,7 +194,7 @@ body {
     padding-top: 12px;
     padding-bottom: 0;
 
-    background-color: #172b4d;
+    background-color: var(--iti-plomo);
 }
 
 /* Evitar que el margen de Bootstrap
@@ -163,7 +227,7 @@ body {
 
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
 
-    border-left: 5px solid #2563eb;
+    border-left: 5px solid var(--iti-vino);
 }
 
 .stat-card h2 {
@@ -172,7 +236,7 @@ body {
 }
 
 .stat-card p {
-    color: #64748b;
+    color: var(--iti-plomo);
     margin-bottom: 0;
 }
 

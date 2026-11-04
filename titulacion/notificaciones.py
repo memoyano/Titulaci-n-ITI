@@ -24,8 +24,10 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from titulacion.models import (
+    ActaGrado,
     AsignacionTutor,
     CorreoEnviado,
+    Estudiante,
     HistorialExpediente,
 )
 
@@ -34,18 +36,20 @@ logger = logging.getLogger(__name__)
 
 
 # Asunto y mensaje de cada estado, en el orden del diagrama.
-# Los textos admiten {convocatoria}, {modalidad}, {tema} y {tutor}.
+# Los textos admiten las claves que arma datos_mensaje().
 MENSAJES = {
-    "REGISTRADO": (
-        "Registro en la convocatoria {convocatoria}",
-        "Usted se ha registrado en la convocatoria de titulación "
-        "{convocatoria} y ha seleccionado la opción {modalidad}.",
+    "OPCION_SELECCIONADA": (
+        "Selección de opción de titulación",
+        "Usted se registró en la convocatoria de titulación "
+        "{convocatoria} y seleccionó la opción {modalidad}. Puede "
+        "imprimir el acta de selección de la opción de titulación "
+        "desde el sistema.",
     ),
     "PLAN_APROBADO": (
         "Plan aprobado",
         "El Coordinador de carrera aprobó su plan con el tema "
-        "«{tema}». El siguiente paso es la verificación de "
-        "requisitos de aptitud por la Unidad de Titulación.",
+        "«{tema}». El siguiente paso es la declaración de "
+        "idoneidad por la Unidad de Titulación.",
     ),
     "PLAN_NEGADO": (
         "Plan negado",
@@ -53,14 +57,14 @@ MENSAJES = {
         "Su proceso de titulación termina en la convocatoria "
         "{convocatoria}.",
     ),
-    "APTO": (
-        "Resultado de la verificación de aptitud: apto",
+    "IDONEO": (
+        "Declaración de idoneidad: idóneo",
         "La Unidad de Titulación verificó sus requisitos de "
-        "titulación y usted está apto para continuar con la "
-        "etapa de desarrollo.",
+        "titulación y usted es idóneo para continuar con la "
+        "opción {modalidad}.",
     ),
-    "NO_APTO": (
-        "Resultado de la verificación de aptitud: no apto",
+    "NO_IDONEO": (
+        "Declaración de idoneidad: no idóneo",
         "La Unidad de Titulación verificó sus requisitos de "
         "titulación y usted no cumple con todos ellos, por lo "
         "que no puede continuar en esta convocatoria.",
@@ -69,12 +73,43 @@ MENSAJES = {
         "Docente tutor asignado",
         "La Unidad de Titulación le asignó como docente tutor "
         "a {tutor} para el desarrollo de su proyecto integrador "
-        "de grado.",
+        "de grado. La fecha límite de entrega es el {fecha_limite}.",
+    ),
+    "PRORROGA_1": (
+        "Primera prórroga registrada",
+        "El proyecto no se entregó en la fecha establecida. La "
+        "Unidad de Titulación registró la primera prórroga; la "
+        "nueva fecha límite de entrega es el {fecha_limite}.",
+    ),
+    "PRORROGA_2": (
+        "Segunda prórroga registrada",
+        "La Unidad de Titulación registró la segunda y última "
+        "prórroga; la nueva fecha límite de entrega es el "
+        "{fecha_limite}.",
+    ),
+    "SEGUNDA_OPORTUNIDAD": (
+        "Componente teórico: segunda oportunidad",
+        "No alcanzó la nota mínima de 7 en el componente teórico "
+        "(nota: {nota_teorico}). Tiene una segunda oportunidad "
+        "para rendirlo.",
+    ),
+    "TEORICO_APROBADO": (
+        "Componente teórico aprobado",
+        "Aprobó el componente teórico del examen complexivo con "
+        "{nota_teorico}. La Unidad de Titulación le asignará un "
+        "asesor para el componente práctico.",
+    ),
+    "ASESOR_ASIGNADO": (
+        "Asesor del componente práctico asignado",
+        "La Unidad de Titulación le asignó como asesor del "
+        "componente práctico a {asesor}. La fecha del componente "
+        "práctico es el {fecha_limite}.",
     ),
     "APROBADO_TUTOR": (
         "Proyecto aprobado por el tutor",
-        "Su docente tutor calificó y aprobó su proyecto. La Unidad "
-        "de Titulación asignará a los docentes lectores.",
+        "Su docente tutor confirmó la entrega dentro de la fecha "
+        "establecida y aprobó su proyecto con {nota_tutor}. La "
+        "Unidad de Titulación asignará a los docentes lectores.",
     ),
     "EN_LECTURA": (
         "Docentes lectores asignados",
@@ -84,39 +119,23 @@ MENSAJES = {
     "APROBADO_LECTORES": (
         "Proyecto aprobado por los lectores",
         "Ambos docentes lectores aprobaron su proyecto. La Unidad "
-        "de Titulación fijará la fecha de su defensa.",
-    ),
-    "CAMBIO_OPCION": (
-        "Debe cambiar de opción de titulación",
-        "El proyecto no se entregó dentro del plazo ni de las "
-        "prórrogas permitidas. Debe cambiar de opción de "
-        "titulación.",
-    ),
-    "SEGUNDA_OPORTUNIDAD": (
-        "Componente teórico: segunda oportunidad",
-        "No alcanzó la nota mínima de 7 en el componente teórico. "
-        "Tiene una segunda oportunidad para rendirlo.",
-    ),
-    "TEORICO_APROBADO": (
-        "Componente teórico aprobado",
-        "Aprobó el componente teórico del examen complexivo. La "
-        "Unidad de Titulación fijará la fecha de la defensa del "
-        "componente práctico.",
+        "de Titulación registrará el tribunal y la fecha de su "
+        "defensa.",
     ),
     "DEFENSA_PROGRAMADA": (
-        "Fecha de defensa programada",
-        "La Unidad de Titulación programó la defensa de su "
-        "trabajo de titulación.",
+        "Tribunal y fecha de defensa",
+        "La Unidad de Titulación registró el tribunal de su "
+        "defensa ({tribunal}). La defensa será el {fecha_defensa}.",
     ),
     "GRADUADO": (
         "Proceso de titulación finalizado",
         "¡Felicitaciones! Culminó su proceso de titulación con el "
-        "tema «{tema}».",
+        "tema «{tema}». Su nota de grado es {nota_grado}.",
     ),
     "REPROBADO": (
         "Resultado de su proceso de titulación",
-        "No alcanzó la nota mínima de 7 requerida, por lo que su "
-        "proceso de titulación termina por esta vía.",
+        "Su proceso de titulación termina por esta vía. Revise "
+        "la observación registrada por la Unidad de Titulación.",
     ),
 }
 
@@ -129,6 +148,47 @@ def notificar_cambio(cambio):
     transacción se confirme."""
 
     transaction.on_commit(lambda: enviar_correo_cambio(cambio.pk))
+
+
+def notificar_credenciales(estudiante, url_ingreso=""):
+    """Envía al estudiante recién registrado su usuario, cuando
+    la transacción del registro se confirme."""
+
+    transaction.on_commit(
+        lambda: enviar_credenciales(estudiante.pk, url_ingreso)
+    )
+
+
+def enviar_credenciales(estudiante_id, url_ingreso=""):
+
+    estudiante = Estudiante.objects.get(pk=estudiante_id)
+
+    contexto = {"estudiante": estudiante, "url_ingreso": url_ingreso}
+
+    correo = EmailMultiAlternatives(
+        subject="SIGET-ITI | Registro en el proceso de titulación",
+        body=render_to_string("correos/credenciales.txt", contexto),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[estudiante.correo],
+    )
+
+    correo.attach_alternative(
+        render_to_string("correos/credenciales.html", contexto),
+        "text/html",
+    )
+
+    try:
+        correo.send()
+
+    except Exception:
+        # El registro queda hecho aunque falle el correo: el
+        # usuario y la clave temporal son la identificación.
+        logger.exception(
+            "No se pudo enviar el correo de registro a %s", estudiante.correo
+        )
+        return False
+
+    return True
 
 
 def construir_correo(cambio, destinatarios):
@@ -237,14 +297,36 @@ def datos_mensaje(expediente):
     )
 
     tutor = asignacion.tutor_asignado if asignacion else None
+    acta = ActaGrado.objects.filter(expediente=expediente).first()
 
     return {
         "convocatoria": expediente.convocatoria.nombre,
         "modalidad": expediente.get_modalidad_display(),
         "tema": expediente.tema or "por definir",
-        "tutor": (
-            (tutor.get_full_name().strip() or tutor.username)
-            if tutor
-            else "el docente designado"
-        ),
+        "tutor": _nombre(tutor, "el docente designado"),
+        "asesor": _nombre(expediente.asesor, "el docente designado"),
+        "fecha_limite": _fecha(expediente.fecha_limite),
+        "fecha_defensa": _fecha(expediente.fecha_defensa),
+        "tribunal": ", ".join(
+            _nombre(miembro, "") for miembro in expediente.tribunal.all()
+        ) or "por definir",
+        "nota_teorico": _nota(expediente.nota_teorico),
+        "nota_tutor": _nota(expediente.nota_tutor),
+        "nota_grado": _nota(acta.nota_grado if acta else None),
     }
+
+
+def _nombre(usuario, si_no_hay):
+
+    if not usuario:
+        return si_no_hay
+
+    return usuario.get_full_name().strip() or usuario.username
+
+
+def _fecha(fecha):
+    return f"{fecha:%d/%m/%Y}" if fecha else "por definir"
+
+
+def _nota(nota):
+    return str(nota) if nota is not None else "-"

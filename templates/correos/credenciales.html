@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro en SIGET-ITI</title>
+</head>
+<body style="margin:0; padding:24px; background:#f7f7f7; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:8px;">
+
+        <tr>
+            <td style="background:#495966; color:#ffffff; padding:20px 24px; border-radius:8px 8px 0 0; border-bottom:4px solid #ad1d43;">
+                <strong style="font-size:18px;">SIGET-ITI</strong><br>
+                <span style="font-size:13px;">Gestión del Proceso de Titulación</span>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="padding:24px;">
+
+                <p style="margin-top:0;">
+                    Estimado/a <strong>{{ estudiante.nombres }} {{ estudiante.apellidos }}</strong>:
+                </p>
+
+                <p style="line-height:1.5;">
+                    Su registro en el proceso de titulación se realizó con éxito.
+                    Con estos datos puede ingresar al sistema para seleccionar
+                    su opción de titulación:
+                </p>
+
+                <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse; font-size:14px; margin-top:16px;">
+                    <tr>
+                        <td style="color:#6b7280; width:40%;">Usuario</td>
+                        <td><strong>{{ estudiante.cedula }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:#6b7280;">Contraseña temporal</td>
+                        <td>Su número de identificación</td>
+                    </tr>
+                    {% if url_ingreso %}
+                    <tr>
+                        <td style="color:#6b7280;">Dirección de ingreso</td>
+                        <td><a href="{{ url_ingreso }}" style="color:#ad1d43;">{{ url_ingreso }}</a></td>
+                    </tr>
+                    {% endif %}
+                </table>
+
+                <p style="line-height:1.5; margin-top:16px;">
+                    Por seguridad, el sistema le pedirá cambiar la contraseña
+                    temporal en su primer ingreso.
+                </p>
+
+            </td>
+        </tr>
+
+        <tr>
+            <td style="padding:16px 24px; font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb;">
+                Este es un correo informativo automático del Sistema de Gestión
+                del Proceso de Titulación (SIGET-ITI). Si usted no realizó este
+                registro, comuníquese con la Unidad de Titulación. Por favor,
+                no responda a este mensaje.
+            </td>
+        </tr>
+
+    </table>
+
+</body>
+</html>

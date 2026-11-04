@@ -59,14 +59,25 @@ ROLES_CONSULTA_EXPEDIENTES = [
     SECRETARIA,
 ]
 
-# Etapa 1: el Coordinador registra el tema y el resultado del plan.
+# Etapa 3: el Coordinador registra el tema y el resultado del plan.
 ROLES_RESULTADO_PLAN = [
     COORDINADOR,
 ]
 
-# Etapa 2: la Unidad de Titulación verifica la aptitud.
+# Etapa 4: la Unidad de Titulación declara la idoneidad.
 ROLES_VERIFICACION_APTITUD = [
     TITULACION,
+]
+
+# Etapas 5 a 7: nota del teórico, asesor, prórrogas,
+# lectores y tribunal los registra la Unidad de Titulación.
+ROLES_GESTION_ETAPAS = [
+    TITULACION,
+]
+
+# Etapa 8: la Secretaría de carrera registra el acta de grado.
+ROLES_ACTA_GRADO = [
+    SECRETARIA,
 ]
 
 ROLES_GESTION_TUTORES = [
@@ -155,3 +166,46 @@ def puede_asignar_tutor(usuario):
 
 def puede_gestionar_docentes(usuario):
     return tiene_rol(usuario, ROLES_GESTION_DOCENTES)
+
+
+def puede_gestionar_etapas(usuario):
+    return tiene_rol(usuario, ROLES_GESTION_ETAPAS)
+
+
+def puede_registrar_acta(usuario):
+    return tiene_rol(usuario, ROLES_ACTA_GRADO)
+
+
+# ==========================================
+# PERMISOS SOBRE UN EXPEDIENTE CONCRETO
+# Los docentes solo actúan sobre los expedientes
+# que les asignaron, no por pertenecer a un grupo.
+# ==========================================
+
+def es_tutor_de(usuario, expediente):
+
+    asignacion = getattr(expediente, "asignacion_tutor", None)
+
+    return (
+        asignacion is not None
+        and asignacion.estado == "ASIGNADO"
+        and asignacion.tutor_asignado_id == usuario.id
+    )
+
+
+def es_lector_de(usuario, expediente):
+
+    return usuario.id in (
+        expediente.lector_especialista_id,
+        expediente.lector_metodologico_id,
+    )
+
+
+def participa_en(usuario, expediente):
+
+    return (
+        es_tutor_de(usuario, expediente)
+        or es_lector_de(usuario, expediente)
+        or expediente.asesor_id == usuario.id
+        or expediente.tribunal.filter(pk=usuario.pk).exists()
+    )

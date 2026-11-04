@@ -36,5 +36,7 @@ def permisos_usuario(request):
             "gestionar_docentes": (
                 permisos.puede_gestionar_docentes(usuario)
             ),
+            "gestionar_etapas": permisos.puede_gestionar_etapas(usuario),
+            "registrar_acta": permisos.puede_registrar_acta(usuario),
         },
     }

@@ -162,7 +162,7 @@
                             Ver detalle
                         </a>
 
-                        {% if permisos.registrar_plan and expediente.estado == "REGISTRADO" %}
+                        {% if permisos.registrar_plan and expediente.estado == "OPCION_SELECCIONADA" %}
                             <a
                                 href="{% url 'registrar_resultado_plan' expediente.id %}"
                                 class="btn btn-sm btn-outline-secondary"
@@ -176,7 +176,7 @@
                                 href="{% url 'verificar_aptitud' expediente.id %}"
                                 class="btn btn-sm btn-outline-secondary"
                             >
-                                Verificar aptitud
+                                Declarar idoneidad
                             </a>
                         {% endif %}
                     </td>

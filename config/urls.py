@@ -25,6 +25,9 @@ from core.tutores_views import (
     mis_tutorias,
 )
 
+from core.cuentas_views import cambiar_clave, registro_estudiante
+from core.etapas_views import registrar_etapa
+
 from core.docentes_views import (
     lista_docentes,
     crear_docente,
@@ -55,6 +58,20 @@ urlpatterns = [
     ),
 
     # PANEL DE CONTROL
+
+    # Etapa 1: registro del estudiante (público) y
+    # cambio obligatorio de la contraseña temporal.
+    path(
+        "registro/",
+        registro_estudiante,
+        name="registro_estudiante",
+    ),
+
+    path(
+        "cambiar-clave/",
+        cambiar_clave,
+        name="cambiar_clave",
+    ),
 
     path("", dashboard, name="dashboard"),
 
@@ -118,18 +135,25 @@ urlpatterns = [
         name="detalle_expediente",
     ),
 
-    # Etapa 1: el Coordinador registra el resultado del plan.
+    # Etapa 3: el Coordinador registra el resultado del plan.
     path(
         "expedientes/<int:expediente_id>/resultado-plan/",
         registrar_resultado_plan,
         name="registrar_resultado_plan",
     ),
 
-    # Etapa 2: la Unidad de Titulación verifica la aptitud.
+    # Etapa 4: la Unidad de Titulación declara la idoneidad.
     path(
         "expedientes/<int:expediente_id>/aptitud/",
         verificar_aptitud,
         name="verificar_aptitud",
+    ),
+
+    # Etapas 5 a 8: una pantalla por acción (ver core/etapas_views.py).
+    path(
+        "expedientes/<int:expediente_id>/etapa/<slug:slug>/",
+        registrar_etapa,
+        name="registrar_etapa",
     ),
 
     # TUTORES

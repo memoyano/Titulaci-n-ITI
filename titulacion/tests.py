@@ -1,8 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 
 from titulacion import services
 from titulacion.models import (
@@ -14,7 +16,7 @@ from titulacion.models import (
 )
 
 
-def crear_expediente(modalidad="PIG", estado="REGISTRADO"):
+def crear_expediente(modalidad="PIG", estado="OPCION_SELECCIONADA"):
 
     numero = Estudiante.objects.count() + 1
 
@@ -25,7 +27,7 @@ def crear_expediente(modalidad="PIG", estado="REGISTRADO"):
         cedula=f"{numero:010d}",
         nombres="Ana",
         apellidos="Morales",
-        carrera="Desarrollo de Software",
+        carrera="Tecnología Superior en Desarrollo de Software",
         nivel=4,
         correo="ana@demo.local",
     )
@@ -68,7 +70,7 @@ class TransicionesExpedienteTests(TestCase):
 
         expediente = self.recorrer(crear_expediente(), [
             "PLAN_APROBADO",
-            "APTO",
+            "IDONEO",
             "EN_DESARROLLO",
             "APROBADO_TUTOR",
             "EN_LECTURA",
@@ -86,8 +88,9 @@ class TransicionesExpedienteTests(TestCase):
             crear_expediente(modalidad="COMPLEXIVO"),
             [
                 "PLAN_APROBADO",
-                "APTO",
+                "IDONEO",
                 "TEORICO_APROBADO",
+                "ASESOR_ASIGNADO",
                 "DEFENSA_PROGRAMADA",
                 "GRADUADO",
             ],
@@ -98,7 +101,7 @@ class TransicionesExpedienteTests(TestCase):
     def test_complexivo_aprueba_en_segunda_oportunidad(self):
 
         expediente = self.recorrer(
-            crear_expediente(modalidad="COMPLEXIVO", estado="APTO"),
+            crear_expediente(modalidad="COMPLEXIVO", estado="IDONEO"),
             ["SEGUNDA_OPORTUNIDAD", "TEORICO_APROBADO"],
         )
 
@@ -107,9 +110,9 @@ class TransicionesExpedienteTests(TestCase):
     def test_finales_sin_exito_cierran_el_proceso(self):
 
         casos = [
-            ("REGISTRADO", "PIG", "PLAN_NEGADO"),
-            ("PLAN_APROBADO", "PIG", "NO_APTO"),
-            ("EN_DESARROLLO", "PIG", "CAMBIO_OPCION"),
+            ("OPCION_SELECCIONADA", "PIG", "PLAN_NEGADO"),
+            ("PLAN_APROBADO", "PIG", "NO_IDONEO"),
+            ("PRORROGA_2", "PIG", "REPROBADO"),
             ("EN_DESARROLLO", "PIG", "REPROBADO"),
             ("EN_LECTURA", "PIG", "REPROBADO"),
             ("SEGUNDA_OPORTUNIDAD", "COMPLEXIVO", "REPROBADO"),
@@ -130,14 +133,14 @@ class TransicionesExpedienteTests(TestCase):
         expediente = crear_expediente()
 
         with self.assertRaises(ValidationError):
-            expediente.cambiar_estado("APTO")
+            expediente.cambiar_estado("IDONEO")
 
         expediente.refresh_from_db()
-        self.assertEqual(expediente.estado, "REGISTRADO")
+        self.assertEqual(expediente.estado, "OPCION_SELECCIONADA")
 
     def test_pig_no_usa_estados_del_complexivo(self):
 
-        expediente = crear_expediente(estado="APTO")
+        expediente = crear_expediente(estado="IDONEO")
 
         self.assertEqual(
             expediente.transiciones_permitidas(),
@@ -148,7 +151,7 @@ class TransicionesExpedienteTests(TestCase):
 
         expediente = crear_expediente(
             modalidad="COMPLEXIVO",
-            estado="APTO",
+            estado="IDONEO",
         )
 
         self.assertNotIn(
@@ -169,7 +172,7 @@ class TransicionesExpedienteTests(TestCase):
 
         cambio = HistorialExpediente.objects.get(expediente=expediente)
 
-        self.assertEqual(cambio.estado_anterior, "REGISTRADO")
+        self.assertEqual(cambio.estado_anterior, "OPCION_SELECCIONADA")
         self.assertEqual(cambio.estado_nuevo, "PLAN_APROBADO")
         self.assertEqual(cambio.usuario, coordinador)
         self.assertEqual(cambio.observacion, "Plan revisado")
@@ -194,10 +197,10 @@ class ServiciosTests(TestCase):
             "COMPLEXIVO",
         )
 
-        self.assertEqual(nuevo.estado, "REGISTRADO")
+        self.assertEqual(nuevo.estado, "OPCION_SELECCIONADA")
         self.assertEqual(
             list(nuevo.historial.values_list("estado_nuevo", flat=True)),
-            ["REGISTRADO"],
+            ["OPCION_SELECCIONADA"],
         )
 
     def test_no_inscribe_en_convocatoria_cerrada(self):
@@ -227,7 +230,7 @@ class ServiciosTests(TestCase):
             )
 
         expediente.refresh_from_db()
-        self.assertEqual(expediente.estado, "REGISTRADO")
+        self.assertEqual(expediente.estado, "OPCION_SELECCIONADA")
 
     def test_resultado_del_plan_guarda_tema_y_estado(self):
 
@@ -238,16 +241,16 @@ class ServiciosTests(TestCase):
         self.assertEqual(expediente.tema, "Sistema de titulación")
         self.assertEqual(expediente.estado, "PLAN_NEGADO")
 
-    def test_aptitud_solo_con_plan_aprobado(self):
+    def test_idoneidad_solo_con_plan_aprobado(self):
 
         expediente = crear_expediente()
 
         with self.assertRaises(ValidationError):
-            services.verificar_aptitud(expediente, TODO_CUMPLIDO, None)
+            services.declarar_idoneidad(expediente, TODO_CUMPLIDO, None)
 
     def test_no_permite_dos_solicitudes_de_tutor(self):
 
-        expediente = crear_expediente(estado="APTO")
+        expediente = crear_expediente(estado="IDONEO")
 
         services.proponer_tutor(expediente, None, "")
 
@@ -368,7 +371,7 @@ class NotificacionesTests(TestCase):
 
 
 
-class EtapasUnoYDosTests(TestCase):
+class EtapasSeleccionEIdoneidadTests(TestCase):
 
     def test_nivel_menor_a_tres_no_puede_inscribirse(self):
 
@@ -391,30 +394,30 @@ class EtapasUnoYDosTests(TestCase):
             Expediente.objects.filter(convocatoria=convocatoria).exists()
         )
 
-    def test_cumple_todos_los_requisitos_es_apto(self):
+    def test_cumple_todos_los_requisitos_es_idoneo(self):
 
         expediente = crear_expediente(estado="PLAN_APROBADO")
         titulacion = User.objects.create(username="titulacion")
 
-        services.verificar_aptitud(
+        services.declarar_idoneidad(
             expediente,
             {**TODO_CUMPLIDO, "horas_practicas": 240, "horas_vinculacion": 96},
             titulacion,
         )
 
         expediente.refresh_from_db()
-        self.assertEqual(expediente.estado, "APTO")
+        self.assertEqual(expediente.estado, "IDONEO")
 
         verificacion = expediente.verificacion_aptitud
         self.assertTrue(verificacion.cumple_todo)
         self.assertEqual(verificacion.horas_vinculacion, 96)
         self.assertEqual(verificacion.verificado_por, titulacion)
 
-    def test_falta_un_requisito_es_no_apto_y_queda_detallado(self):
+    def test_falta_un_requisito_es_no_idoneo_y_queda_detallado(self):
 
         expediente = crear_expediente(estado="PLAN_APROBADO")
 
-        services.verificar_aptitud(
+        services.declarar_idoneidad(
             expediente,
             {**TODO_CUMPLIDO, "idioma_a2": False},
             None,
@@ -422,18 +425,18 @@ class EtapasUnoYDosTests(TestCase):
         )
 
         expediente.refresh_from_db()
-        self.assertEqual(expediente.estado, "NO_APTO")
+        self.assertEqual(expediente.estado, "NO_IDONEO")
 
         cambio = expediente.historial.get()
         self.assertIn("Certificación de idioma nivel A2", cambio.observacion)
         self.assertIn("último test de idioma", cambio.observacion)
 
-    def test_no_apto_sin_observacion_no_guarda_nada(self):
+    def test_no_idoneo_sin_observacion_no_guarda_nada(self):
 
         expediente = crear_expediente(estado="PLAN_APROBADO")
 
         with self.assertRaises(ValidationError):
-            services.verificar_aptitud(
+            services.declarar_idoneidad(
                 expediente,
                 {**TODO_CUMPLIDO, "sin_deudas": False},
                 None,
@@ -442,3 +445,215 @@ class EtapasUnoYDosTests(TestCase):
         expediente.refresh_from_db()
         self.assertEqual(expediente.estado, "PLAN_APROBADO")
         self.assertFalse(VerificacionAptitud.objects.exists())
+
+
+def crear_docente(username):
+
+    docente = User.objects.create(username=username)
+    docente.groups.add(Group.objects.get_or_create(name="TUTOR")[0])
+
+    return docente
+
+
+class EtapasFlujoV2Tests(TestCase):
+    """Etapas 5 a 8 del diagrama de flujo v2."""
+
+    def setUp(self):
+
+        self.unidad = User.objects.create(username="unidad")
+        self.manana = timezone.localdate() + timedelta(days=1)
+
+    # --- Complexivo ---
+
+    def test_teorico_reprobado_habilita_segunda_oportunidad(self):
+
+        expediente = crear_expediente("COMPLEXIVO", "IDONEO")
+
+        services.registrar_nota_teorico(expediente, "6.5", self.unidad)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "SEGUNDA_OPORTUNIDAD")
+
+        services.registrar_nota_teorico(expediente, "8", self.unidad)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "TEORICO_APROBADO")
+        self.assertEqual(expediente.nota_teorico, Decimal("8.00"))
+
+    def test_reprueba_las_dos_oportunidades_del_teorico(self):
+
+        expediente = crear_expediente("COMPLEXIVO", "SEGUNDA_OPORTUNIDAD")
+
+        services.registrar_nota_teorico(expediente, 5, self.unidad)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "REPROBADO")
+
+    def test_nota_fuera_de_rango_no_se_guarda(self):
+
+        expediente = crear_expediente("COMPLEXIVO", "IDONEO")
+
+        with self.assertRaises(ValidationError):
+            services.registrar_nota_teorico(expediente, 11, self.unidad)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "IDONEO")
+
+    def test_camino_complexivo_con_servicios_hasta_el_acta(self):
+
+        expediente = crear_expediente("COMPLEXIVO", "TEORICO_APROBADO")
+        expediente.nota_teorico = Decimal("8.00")
+        expediente.save()
+
+        asesor = crear_docente("asesor")
+        services.asignar_asesor(expediente, asesor, self.manana, self.unidad)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "ASESOR_ASIGNADO")
+        self.assertEqual(expediente.asesor, asesor)
+
+        tribunal = [crear_docente("presidente"), crear_docente("vocal")]
+        services.registrar_tribunal(
+            expediente, tribunal, timezone.localdate(), self.unidad
+        )
+
+        acta = services.registrar_acta_grado(expediente, "9", "8.5", None)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "GRADUADO")
+        # Promedio de malla (9), teórico (8) y práctico (8.5).
+        self.assertEqual(acta.nota_trabajo, Decimal("8.00"))
+        self.assertEqual(acta.nota_grado, Decimal("8.50"))
+
+    # --- PIG: plazos y prórrogas ---
+
+    def test_prorrogas_corren_desde_la_fecha_vigente(self):
+
+        expediente = crear_expediente("PIG", "EN_DESARROLLO")
+        expediente.fecha_limite = date(2026, 12, 31)
+        expediente.save()
+
+        sugerida = services.fecha_prorroga_sugerida(expediente)
+        self.assertEqual(sugerida, date(2027, 3, 31))
+
+        services.registrar_prorroga(expediente, sugerida, self.unidad)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "PRORROGA_1")
+
+        self.assertEqual(
+            services.fecha_prorroga_sugerida(expediente), date(2027, 6, 30)
+        )
+        services.registrar_prorroga(expediente, date(2027, 6, 30), self.unidad)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "PRORROGA_2")
+        self.assertEqual(expediente.fecha_limite, date(2027, 6, 30))
+
+        with self.assertRaises(ValidationError):
+            services.registrar_prorroga(expediente, date(2027, 9, 30), self.unidad)
+
+    def test_prorroga_debe_ser_posterior_a_la_fecha_vigente(self):
+
+        expediente = crear_expediente("PIG", "EN_DESARROLLO")
+        expediente.fecha_limite = date(2026, 12, 31)
+        expediente.save()
+
+        with self.assertRaises(ValidationError):
+            services.registrar_prorroga(expediente, date(2026, 12, 1), self.unidad)
+
+    def test_sin_prorrogas_la_unidad_registra_reprobado(self):
+
+        expediente = crear_expediente("PIG", "PRORROGA_2")
+
+        services.reprobar_por_plazo(expediente, self.unidad)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "REPROBADO")
+        self.assertEqual(
+            expediente.historial.get().observacion,
+            services.OBSERVACION_SIN_PRORROGAS,
+        )
+
+    def test_no_reprueba_por_plazo_si_quedan_prorrogas(self):
+
+        expediente = crear_expediente("PIG", "PRORROGA_1")
+
+        with self.assertRaises(ValidationError):
+            services.reprobar_por_plazo(expediente, self.unidad)
+
+    def test_sumar_meses_ajusta_fin_de_mes(self):
+
+        self.assertEqual(services.sumar_meses(date(2026, 11, 30), 3), date(2027, 2, 28))
+        self.assertEqual(services.sumar_meses(date(2026, 8, 31), 6), date(2027, 2, 28))
+
+    # --- PIG: calificaciones ---
+
+    def test_tutor_no_califica_con_la_fecha_vencida(self):
+
+        expediente = crear_expediente("PIG", "EN_DESARROLLO")
+        expediente.fecha_limite = timezone.localdate() - timedelta(days=1)
+        expediente.save()
+
+        with self.assertRaises(ValidationError):
+            services.registrar_nota_tutor(expediente, 9, None)
+
+    def test_camino_pig_con_servicios_hasta_el_acta(self):
+
+        expediente = crear_expediente("PIG", "PRORROGA_1")
+        expediente.fecha_limite = self.manana
+        expediente.save()
+
+        services.registrar_nota_tutor(expediente, "9", None)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "APROBADO_TUTOR")
+
+        especialista = crear_docente("especialista")
+        metodologico = crear_docente("metodologico")
+
+        with self.assertRaises(ValidationError):
+            services.asignar_lectores(
+                expediente, especialista, especialista, self.unidad
+            )
+
+        services.asignar_lectores(
+            expediente, especialista, metodologico, self.unidad
+        )
+
+        services.registrar_nota_lector(expediente, "8", especialista)
+        expediente.refresh_from_db()
+        # Falta la nota del otro lector: sigue en lectura.
+        self.assertEqual(expediente.estado, "EN_LECTURA")
+
+        with self.assertRaises(ValidationError):
+            services.registrar_nota_lector(expediente, "8", self.unidad)
+
+        services.registrar_nota_lector(expediente, "7", metodologico)
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "APROBADO_LECTORES")
+
+        services.registrar_tribunal(
+            expediente, [crear_docente("presidente")], self.manana, self.unidad
+        )
+
+        # El acta se registra en la fecha de defensa, no antes.
+        with self.assertRaises(ValidationError):
+            services.registrar_acta_grado(expediente, "8", "9", None)
+
+        expediente.refresh_from_db()
+        expediente.fecha_defensa = timezone.localdate()
+        expediente.save(update_fields=["fecha_defensa"])
+
+        acta = services.registrar_acta_grado(expediente, "8", "10", None)
+
+        # Promedio de malla (8), tutor (9) y defensa (10).
+        self.assertEqual(acta.nota_grado, Decimal("9.00"))
+
+    def test_un_lector_reprueba_y_el_proceso_termina(self):
+
+        expediente = crear_expediente("PIG", "EN_LECTURA")
+        expediente.lector_especialista = crear_docente("especialista")
+        expediente.lector_metodologico = crear_docente("metodologico")
+        expediente.save()
+
+        services.registrar_nota_lector(expediente, "9", expediente.lector_especialista)
+        services.registrar_nota_lector(expediente, "6.99", expediente.lector_metodologico)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "REPROBADO")

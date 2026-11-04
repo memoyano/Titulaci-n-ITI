@@ -1,0 +1,66 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Cambiar contraseña{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2>Cambiar contraseña</h2>
+</div>
+
+<div class="card border-0 shadow-sm" style="max-width: 560px">
+
+    <div class="card-body p-4">
+
+        {% if obligatorio %}
+            <div class="alert alert-info">
+                Estás usando la contraseña temporal. Para continuar,
+                crea una contraseña propia. La contraseña actual es tu
+                número de identificación.
+            </div>
+        {% endif %}
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            {% if formulario.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ formulario.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for campo in formulario %}
+
+                <div class="mb-3">
+
+                    <label class="form-label fw-bold" for="{{ campo.id_for_label }}">
+                        {{ campo.label }}
+                    </label>
+
+                    {{ campo }}
+
+                    {% if campo.help_text %}
+                        <div class="form-text">{{ campo.help_text|safe }}</div>
+                    {% endif %}
+
+                    {% for error in campo.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary">
+                Guardar contraseña
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

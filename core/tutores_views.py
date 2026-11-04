@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from core.forms import (
@@ -11,8 +12,10 @@ from core.forms import (
 from core.permisos import (
     es_estudiante,
     es_tutor,
+    es_tutor_de,
     puede_asignar_tutor,
 )
+from core.etapas_views import acciones_disponibles
 from titulacion import services
 from titulacion.models import Expediente, AsignacionTutor
 
@@ -101,7 +104,7 @@ def bandeja_tutores(request):
 
     expedientes_sin_solicitud = Expediente.objects.filter(
         modalidad="PIG",
-        estado="APTO",
+        estado="IDONEO",
         asignacion_tutor__isnull=True,
     ).select_related(
         "estudiante",
@@ -162,6 +165,7 @@ def asignar_tutor(request, expediente_id):
                     formulario.cleaned_data["tutor_asignado"],
                     request.user,
                     formulario.cleaned_data["justificacion"],
+                    formulario.cleaned_data["fecha_limite"],
                 )
 
             except ValidationError as error:
@@ -201,15 +205,45 @@ def mis_tutorias(request):
             "Esta sección es exclusiva para tutores."
         )
 
-    asignaciones = AsignacionTutor.objects.filter(
-        tutor_asignado=request.user,
-        estado="ASIGNADO",
+    usuario = request.user
+
+    # Expedientes en los que el docente participa
+    # como tutor, asesor, lector o miembro del tribunal.
+    expedientes = Expediente.objects.filter(
+        Q(asignacion_tutor__tutor_asignado=usuario,
+          asignacion_tutor__estado="ASIGNADO")
+        | Q(asesor=usuario)
+        | Q(lector_especialista=usuario)
+        | Q(lector_metodologico=usuario)
+        | Q(tribunal=usuario)
     ).select_related(
-        "expediente__estudiante",
-        "expediente__convocatoria",
-    ).order_by("-fecha_asignacion")
+        "estudiante",
+        "convocatoria",
+    ).distinct().order_by("-fecha_registro")
+
+    filas = []
+
+    for expediente in expedientes:
+
+        roles = [
+            nombre
+            for nombre, participa in [
+                ("Tutor", es_tutor_de(usuario, expediente)),
+                ("Asesor", expediente.asesor_id == usuario.id),
+                ("Lector especialista", expediente.lector_especialista_id == usuario.id),
+                ("Lector metodológico", expediente.lector_metodologico_id == usuario.id),
+                ("Tribunal", expediente.tribunal.filter(pk=usuario.pk).exists()),
+            ]
+            if participa
+        ]
+
+        filas.append({
+            "expediente": expediente,
+            "roles": roles,
+            "acciones": acciones_disponibles(usuario, expediente),
+        })
 
     return render(request, "mis_tutorias.html", {
-        "titulo": "Mis tutorías",
-        "asignaciones": asignaciones,
+        "titulo": "Mis expedientes como docente",
+        "filas": filas,
     })
