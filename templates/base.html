@@ -154,7 +154,7 @@
                     href="{% url 'mis_tutorias' %}"
                     class="{% if request.resolver_match.url_name == 'mis_tutorias' %}active{% endif %}"
                 >
-                    Mis tutorías
+                    Mis expedientes
                 </a>
 
             {% endif %}
@@ -178,6 +178,13 @@
                 tabindex="-1"
             >
                 Reportes
+            </a>
+
+            <a
+                href="{% url 'cambiar_clave' %}"
+                class="{% if request.resolver_match.url_name == 'cambiar_clave' %}active{% endif %}"
+            >
+                Cambiar contraseña
             </a>
 
         </nav>

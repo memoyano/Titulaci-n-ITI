@@ -14,6 +14,7 @@ from core.forms import (
 )
 from core.permisos import (
     es_estudiante,
+    participa_en,
     puede_consultar_convocatorias,
     puede_consultar_estudiantes,
     puede_consultar_expedientes,
@@ -21,6 +22,7 @@ from core.permisos import (
     puede_registrar_resultado_plan,
     puede_verificar_aptitud,
 )
+from core.etapas_views import acciones_disponibles
 from titulacion import services
 from titulacion.models import (
     Convocatoria,
@@ -52,9 +54,9 @@ def dashboard(request):
         estado="GRADUADO"
     ).count()
 
-    # Esperan una decisión de las etapas 1 y 2.
+    # Esperan una decisión de las etapas 3 y 4.
     pendientes = Expediente.objects.filter(
-        estado__in=["REGISTRADO", "PLAN_APROBADO"]
+        estado__in=["OPCION_SELECCIONADA", "PLAN_APROBADO"]
     ).count()
 
     context = {
@@ -510,7 +512,10 @@ def detalle_expediente(request, expediente_id):
                 "No puedes consultar expedientes de otros estudiantes."
             )
 
-    elif not puede_consultar_expedientes(request.user):
+    elif not (
+        puede_consultar_expedientes(request.user)
+        or participa_en(request.user, expediente)
+    ):
 
         raise PermissionDenied(
             "No tienes permisos para consultar este expediente."
@@ -519,6 +524,8 @@ def detalle_expediente(request, expediente_id):
     context = {
         "titulo": "Detalle del expediente",
         "expediente": expediente,
+        "acciones": acciones_disponibles(request.user, expediente),
+        "acta": getattr(expediente, "acta_grado", None),
         "historial": expediente.historial.select_related(
             "usuario"
         ).prefetch_related("correos"),
@@ -532,7 +539,7 @@ def detalle_expediente(request, expediente_id):
 
 
 # ==========================================
-# ETAPA 1: RESULTADO DEL PLAN (COORDINADOR)
+# ETAPA 3: RESULTADO DEL PLAN (COORDINADOR)
 # ==========================================
 
 @login_required
@@ -552,7 +559,7 @@ def registrar_resultado_plan(request, expediente_id):
         pk=expediente_id
     )
 
-    if expediente.estado != "REGISTRADO":
+    if expediente.estado != "OPCION_SELECCIONADA":
 
         messages.info(
             request,
@@ -606,7 +613,7 @@ def registrar_resultado_plan(request, expediente_id):
     context = {
         "titulo": "Resultado del plan",
         "subtitulo": (
-            "Etapa 1 · Registro en la convocatoria. "
+            "Etapa 3 · Registro de tema de titulación. "
             "Registra el tema y si el plan fue aprobado o negado. "
             "Si se niega, el proceso termina en esta convocatoria."
         ),
@@ -623,7 +630,7 @@ def registrar_resultado_plan(request, expediente_id):
 
 
 # ==========================================
-# ETAPA 2: VERIFICACIÓN DE APTITUD (TITULACIÓN)
+# ETAPA 4: DECLARACIÓN DE IDONEIDAD (TITULACIÓN)
 # ==========================================
 
 @login_required
@@ -631,7 +638,7 @@ def verificar_aptitud(request, expediente_id):
 
     if not puede_verificar_aptitud(request.user):
         raise PermissionDenied(
-            "Solo la Unidad de Titulación verifica la aptitud."
+            "Solo la Unidad de Titulación declara la idoneidad."
         )
 
     expediente = get_object_or_404(
@@ -646,7 +653,7 @@ def verificar_aptitud(request, expediente_id):
 
         messages.info(
             request,
-            "La aptitud se verifica cuando el plan está "
+            "La idoneidad se declara cuando el plan está "
             "aprobado y todavía no se ha declarado."
         )
 
@@ -663,7 +670,7 @@ def verificar_aptitud(request, expediente_id):
 
             try:
 
-                services.verificar_aptitud(
+                services.declarar_idoneidad(
                     expediente,
                     formulario.cleaned_data,
                     request.user,
@@ -678,7 +685,7 @@ def verificar_aptitud(request, expediente_id):
 
                 messages.success(
                     request,
-                    "Verificación de aptitud registrada correctamente."
+                    "Declaración de idoneidad registrada correctamente."
                 )
 
                 return redirect(
@@ -691,16 +698,16 @@ def verificar_aptitud(request, expediente_id):
         formulario = AptitudForm()
 
     context = {
-        "titulo": "Verificación de aptitud",
+        "titulo": "Declaración de idoneidad",
         "subtitulo": (
-            "Etapa 2 · Aptitud. Marca los requisitos que el "
-            "estudiante cumple. Es apto solo si cumple todos; "
+            "Etapa 4 · Declaración de idoneidad. Marca los requisitos "
+            "que el estudiante cumple. Es idóneo solo si cumple todos; "
             "si falta alguno, el proceso termina y debes "
             "indicar el motivo en las observaciones."
         ),
         "expediente": expediente,
         "formulario": formulario,
-        "texto_boton": "Guardar verificación",
+        "texto_boton": "Guardar declaración",
     }
 
     return render(

@@ -1,9 +1,14 @@
 
 from django import forms
 from django.contrib.auth.models import User
+from django.utils import timezone
+
+from titulacion.services import sumar_meses
 
 from titulacion.models import (
+    CARRERAS,
     Convocatoria,
+    Estudiante,
     Expediente,
     VerificacionAptitud,
 )
@@ -320,6 +325,15 @@ class AsignacionOficialTutorForm(forms.Form):
         }),
     )
 
+    # Calendario para evitar que se digite la fecha.
+    fecha_limite = forms.DateField(
+        label="Fecha límite de entrega",
+        widget=forms.DateInput(
+            attrs={"class": "form-control", "type": "date"},
+            format="%Y-%m-%d",
+        ),
+    )
+
     justificacion = forms.CharField(
         required=False,
         label="Observaciones de Titulación (opcional)",
@@ -330,9 +344,15 @@ class AsignacionOficialTutorForm(forms.Form):
         }),
     )
 
+    MESES_DESARROLLO = 6
+
     def __init__(self, *args, **kwargs):
 
         super().__init__(*args, **kwargs)
+
+        self.fields["fecha_limite"].initial = sumar_meses(
+            timezone.localdate(), self.MESES_DESARROLLO
+        )
 
         self.fields["tutor_asignado"].queryset = (
             docentes_tutores()
@@ -344,3 +364,216 @@ class AsignacionOficialTutorForm(forms.Form):
                 or usuario.username
             )
         )
+
+
+# ==========================================
+# ETAPAS 5 A 8
+# Listas desplegables y calendarios para que
+# el usuario digite lo menos posible.
+# ==========================================
+
+def campo_nota(label):
+
+    return forms.DecimalField(
+        label=label,
+        min_value=0,
+        max_value=10,
+        max_digits=4,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            "class": "form-control",
+            "step": "0.01",
+            "min": "0",
+            "max": "10",
+        }),
+    )
+
+
+def campo_fecha(label, required=True):
+
+    return forms.DateField(
+        label=label,
+        required=required,
+        widget=forms.DateInput(
+            attrs={"class": "form-control", "type": "date"},
+            format="%Y-%m-%d",
+        ),
+    )
+
+
+def campo_docente(label, required=True):
+
+    campo = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        label=label,
+        required=required,
+        empty_label="Seleccione un docente",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    campo.label_from_instance = (
+        lambda usuario: usuario.get_full_name().strip() or usuario.username
+    )
+
+    return campo
+
+
+def campo_observacion(label, required=False):
+
+    return forms.CharField(
+        label=label,
+        required=required,
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+    )
+
+
+class FormularioConDocentes(forms.Form):
+
+    def __init__(self, *args, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        for campo in self.fields.values():
+            if isinstance(campo, forms.ModelChoiceField):
+                campo.queryset = docentes_tutores()
+
+
+class NotaForm(forms.Form):
+
+    nota = campo_nota("Nota")
+
+    def __init__(self, *args, etiqueta="Nota", **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fields["nota"].label = etiqueta
+
+
+class AsesorForm(FormularioConDocentes):
+
+    asesor = campo_docente("Asesor del componente práctico")
+    fecha_limite = campo_fecha("Fecha del componente práctico")
+
+
+class ProrrogaForm(forms.Form):
+
+    fecha_limite = campo_fecha("Nueva fecha límite de entrega")
+    observacion = campo_observacion("Observación (opcional)")
+
+
+class ReprobarPlazoForm(forms.Form):
+
+    observacion = campo_observacion("Observación", required=True)
+
+
+class LectoresForm(FormularioConDocentes):
+
+    especialista = campo_docente("Lector especialista")
+    metodologico = campo_docente("Lector metodológico")
+
+
+class TribunalForm(FormularioConDocentes):
+
+    presidente = campo_docente("Presidente del tribunal")
+    vocal_1 = campo_docente("Vocal 1")
+    vocal_2 = campo_docente("Vocal 2 (opcional)", required=False)
+    fecha_defensa = campo_fecha("Fecha de defensa")
+
+    def clean(self):
+
+        datos = super().clean()
+
+        miembros = [
+            datos.get(campo)
+            for campo in ("presidente", "vocal_1", "vocal_2")
+            if datos.get(campo)
+        ]
+
+        if len(miembros) != len(set(miembros)):
+            raise forms.ValidationError(
+                "Un docente no puede ocupar dos puestos del tribunal."
+            )
+
+        datos["miembros"] = miembros
+
+        return datos
+
+
+class ActaGradoForm(forms.Form):
+
+    nota_malla = campo_nota("Promedio de la malla curricular")
+    nota_defensa = campo_nota("Nota de la defensa")
+
+    def __init__(self, *args, modalidad="PIG", **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if modalidad == "COMPLEXIVO":
+            self.fields["nota_defensa"].label = (
+                "Nota del componente práctico"
+            )
+
+
+# ==========================================
+# ETAPA 1: REGISTRO DEL ESTUDIANTE
+# ==========================================
+
+class RegistroEstudianteForm(forms.Form):
+
+    tipo_identificacion = forms.ChoiceField(
+        label="Tipo de identificación",
+        choices=Estudiante.TIPOS_IDENTIFICACION,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    cedula = forms.CharField(
+        label="Número de identificación",
+        max_length=20,
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "autocomplete": "off",
+        }),
+    )
+
+    nombres = forms.CharField(
+        label="Nombres",
+        max_length=100,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+
+    apellidos = forms.CharField(
+        label="Apellidos",
+        max_length=100,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+
+    correo = forms.EmailField(
+        label="Correo personal",
+        widget=forms.EmailInput(attrs={"class": "form-control"}),
+    )
+
+    correo_institucional = forms.EmailField(
+        label="Correo institucional",
+        required=False,
+        widget=forms.EmailInput(attrs={"class": "form-control"}),
+    )
+
+    celular = forms.RegexField(
+        label="Celular",
+        regex=r"^\+?\d{9,14}$",
+        error_messages={"invalid": "Ingresa solo números (por ejemplo, 0991234567)."},
+        widget=forms.TextInput(attrs={"class": "form-control", "inputmode": "tel"}),
+    )
+
+    carrera = forms.ChoiceField(
+        label="Carrera",
+        choices=[("", "Seleccione su carrera")] + CARRERAS,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    nivel = forms.TypedChoiceField(
+        label="Nivel en el que estás matriculado",
+        coerce=int,
+        choices=Estudiante.NIVELES,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )

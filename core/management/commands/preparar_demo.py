@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from titulacion.models import (
+    ActaGrado,
     AsignacionTutor,
     Convocatoria,
     CorreoEnviado,
@@ -15,6 +16,7 @@ from titulacion.models import (
     PerfilDocente,
     VerificacionAptitud,
 )
+from titulacion.services import sumar_meses
 
 
 # Misma contraseña de demostración que crear_demo.
@@ -29,15 +31,15 @@ NOMBRE_CONVOCATORIA = "Convocatoria DEMO 2026-2027"
 ESTUDIANTES = [
     ("demo_nuevo", "Valentina", "Paredes", 3, None, None),
     ("demo_nivel2", "Mateo", "Salinas", 2, None, None),
-    ("demo_registrado", "Camila", "Andrade", 3, "PIG", "REGISTRADO"),
+    ("demo_registrado", "Camila", "Andrade", 3, "PIG", "OPCION_SELECCIONADA"),
     ("demo_plan", "Diego", "Villacís", 4, "PIG", "PLAN_APROBADO"),
-    ("demo_apto", "Sofía", "Cárdenas", 4, "PIG", "APTO"),
+    ("demo_apto", "Sofía", "Cárdenas", 4, "PIG", "IDONEO"),
     ("demo_desarrollo", "Joaquín", "Mena", 4, "PIG", "EN_DESARROLLO"),
-    ("demo_complexivo", "Lucía", "Ortega", 4, "COMPLEXIVO", "APTO"),
+    ("demo_complexivo", "Lucía", "Ortega", 4, "COMPLEXIVO", "IDONEO"),
 ]
 
 # Camino que recorre cada expediente hasta su estado final.
-CAMINO = ["REGISTRADO", "PLAN_APROBADO", "APTO", "EN_DESARROLLO"]
+CAMINO = ["OPCION_SELECCIONADA", "PLAN_APROBADO", "IDONEO", "EN_DESARROLLO"]
 
 
 class Command(BaseCommand):
@@ -136,6 +138,7 @@ class Command(BaseCommand):
         HistorialExpediente.objects.filter(expediente__in=expedientes).delete()
         VerificacionAptitud.objects.filter(expediente__in=expedientes).delete()
         AsignacionTutor.objects.filter(expediente__in=expedientes).delete()
+        ActaGrado.objects.filter(expediente__in=expedientes).delete()
         expedientes.delete()
 
         Estudiante.objects.filter(
@@ -168,7 +171,7 @@ class Command(BaseCommand):
 
         PerfilDocente.objects.create(
             usuario=tutor,
-            carrera="Desarrollo de Software",
+            carrera="Tecnología Superior en Desarrollo de Software",
             especialidad="Desarrollo web",
             titulo_academico="Magíster en Ingeniería de Software",
             disponible=True,
@@ -195,7 +198,7 @@ class Command(BaseCommand):
             cedula=f"09999990{numero:02d}",
             nombres=nombres,
             apellidos=apellidos,
-            carrera="Desarrollo de Software",
+            carrera="Tecnología Superior en Desarrollo de Software",
             nivel=nivel,
             correo=cuenta.email,
         )
@@ -206,18 +209,18 @@ class Command(BaseCommand):
             estudiante=estudiante,
             convocatoria=convocatoria,
             modalidad=modalidad,
-            estado="REGISTRADO",
+            estado="OPCION_SELECCIONADA",
         )
 
         # Historial creado directamente: no dispara correos.
         HistorialExpediente.objects.create(
             expediente=expediente,
-            estado_nuevo="REGISTRADO",
+            estado_nuevo="OPCION_SELECCIONADA",
             usuario=estudiante.usuario,
-            observacion="Registro en la convocatoria.",
+            observacion="Selección de la opción de titulación.",
         )
 
-        if estado == "REGISTRADO":
+        if estado == "OPCION_SELECCIONADA":
             return
 
         expediente.tema = (
@@ -247,12 +250,12 @@ class Command(BaseCommand):
             verificado_por=self.titulacion,
         )
         expediente.cambiar_estado(
-            "APTO",
+            "IDONEO",
             usuario=self.titulacion,
             observacion="Cumple todos los requisitos.",
         )
 
-        if estado == "APTO":
+        if estado == "IDONEO":
             return
 
         AsignacionTutor.objects.create(
@@ -262,10 +265,15 @@ class Command(BaseCommand):
             fecha_asignacion=timezone.now(),
             estado="ASIGNADO",
         )
+        expediente.fecha_limite = sumar_meses(timezone.localdate(), 6)
+        expediente.save(update_fields=["fecha_limite"])
         expediente.cambiar_estado(
             "EN_DESARROLLO",
             usuario=self.titulacion,
-            observacion="Tutor asignado: Andrea Benítez",
+            observacion=(
+                "Tutor asignado: Andrea Benítez. Fecha límite de "
+                f"entrega: {expediente.fecha_limite:%d/%m/%Y}."
+            ),
         )
 
     def _resumen(self, convocatoria):
@@ -284,7 +292,7 @@ class Command(BaseCommand):
             ("demo_nuevo", "Estudiante: inscripción en vivo"),
             ("demo_nivel2", "Estudiante: bloqueo por nivel menor a 3"),
             ("coordinador", "Resultado del plan de Camila Andrade"),
-            ("titulacion", "Aptitud de Diego Villacís; tutor para Sofía Cárdenas"),
+            ("titulacion", "Idoneidad de Diego Villacís; tutor para Sofía Cárdenas"),
             ("demo_tutor", "Tutor: Mis tutorías (Joaquín Mena)"),
             ("demo_desarrollo", "Estudiante: historial completo de su expediente"),
         ]

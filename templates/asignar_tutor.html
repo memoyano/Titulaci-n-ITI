@@ -73,6 +73,24 @@
                 {% endfor %}
             </div>
 
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Fecha límite de entrega
+                </label>
+
+                {{ formulario.fecha_limite }}
+
+                {% for error in formulario.fecha_limite.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+                <div class="form-text">
+                    Por defecto, seis meses desde hoy.
+                </div>
+            </div>
+
             <div class="mb-4">
                 <label class="form-label fw-bold">
                     Observaciones de Titulación (opcional)

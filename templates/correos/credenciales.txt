@@ -1,0 +1,18 @@
+{% autoescape off %}Estimado/a {{ estudiante.nombres }} {{ estudiante.apellidos }}:
+
+Su registro en el proceso de titulación se realizó con éxito.
+Con estos datos puede ingresar al sistema para seleccionar
+su opción de titulación:
+
+Usuario: {{ estudiante.cedula }}
+Contraseña temporal: su número de identificación
+{% if url_ingreso %}Dirección de ingreso: {{ url_ingreso }}
+{% endif %}
+Por seguridad, el sistema le pedirá cambiar la contraseña
+temporal en su primer ingreso.
+
+Este es un correo informativo automático del Sistema de Gestión
+del Proceso de Titulación (SIGET-ITI). Si usted no realizó este
+registro, comuníquese con la Unidad de Titulación. Por favor,
+no responda a este mensaje.
+{% endautoescape %}
