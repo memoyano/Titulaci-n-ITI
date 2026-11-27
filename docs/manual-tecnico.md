@@ -1,6 +1,6 @@
 # SIGET-ITI — Manual Técnico del Sistema
 
-17/10/2026 · Anaís Olivares y Cornelio Williams
+27/11/2026 · Anaís Olivares y Cornelio Williams
 
 ## 1. Portada
 
@@ -8,17 +8,18 @@
 | --- | --- |
 | Sistema | SIGET-ITI — Sistema de Gestión del Proceso de Titulación del ITI |
 | Documento | Manual Técnico / Manual de Soporte y Administración |
-| Versión del documento | 0.1 |
-| Fecha | 17/10/2026 |
+| Versión del documento | 1.0 |
+| Fecha | 27/11/2026 |
 | Responsable | Equipo de desarrollo (Anaís Olivares y Cornelio Williams) |
-| Estado | Borrador — sistema en desarrollo, aún sin ambiente de producción |
+| Estado | Sistema completo para las 8 etapas del flujo v2; aún sin ambiente de producción |
 
-> **IMPORTANTE:** Todo lo descrito se verificó contra el código fuente y la base de datos al 17/10/2026. Lo que no pudo verificarse está en la sección 31.
+> **IMPORTANTE:** Todo lo descrito se verificó contra el código fuente y la base de datos al 27/11/2026. Lo que no pudo verificarse está en la sección 31.
 
 ## 2. Control de versiones
 
 | Versión | Fecha | Responsable | Cambio |
 | --- | --- | --- | --- |
+| 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 (17 estados, 8 etapas); registro público del estudiante y cambio de contraseña obligatorio; etapas 5 a 8; tablas `titulacion_actagrado` y `titulacion_expediente_tribunal`; actas imprimibles; reporte de seguimiento; migraciones 0010 a 0015; 73 pruebas |
 | 0.2 | 17/10/2026 | Equipo de desarrollo | Campo `nivel` y control ≥ 3; tabla `titulacion_verificacionaptitud` (checklist de aptitud); migración 0009; 35 pruebas; código en GitHub |
 | 0.1 | 17/10/2026 | Equipo de desarrollo | Primera versión: arquitectura en capas, SQL Server, 15 estados del expediente, historial y correos informativos |
 
@@ -39,17 +40,17 @@ SIGET-ITI es un monolito web en capas sobre el patrón MVT de Django, con el HTM
 
 | Capa | Archivos | Responsabilidad | Regla |
 | --- | --- | --- | --- |
-| Presentación | `config/urls.py`, `core/*views.py`, `core/forms.py`, `core/docentes_forms.py`, `templates/`, `core/context_processors.py` | Recibir la petición, validar la entrada, mostrar la respuesta | Las vistas no contienen reglas de negocio ni transacciones |
+| Presentación | `config/urls.py`, `core/*views.py`, `core/forms.py`, `core/docentes_forms.py`, `core/middleware.py`, `templates/`, `core/context_processors.py` | Recibir la petición, validar la entrada, mostrar la respuesta | Las vistas no contienen reglas de negocio ni transacciones |
 | Seguridad | `core/permisos.py` | Definir roles y qué puede hacer cada uno | Ninguna vista ni plantilla compara nombres de rol directamente |
 | Negocio | `titulacion/services.py`, `Expediente.TRANSICIONES` en `titulacion/models.py`, `titulacion/notificaciones.py` | Aplicar las reglas del proceso, cambiar estados, notificar | Todo cambio de estado pasa por `services.cambiar_estado()` |
 | Datos | `titulacion/models.py`, `titulacion/migrations/` | Persistir con el ORM de Django | El esquema solo cambia por migraciones |
 
-**Secuencia de una operación típica** (Titulación declara apto un expediente):
+**Secuencia de una operación típica** (Titulación declara idóneo un expediente):
 
 1. El navegador envía `POST /expedientes/<id>/aptitud/` con la cookie de sesión y el token CSRF.
 2. La vista `verificar_aptitud` comprueba el permiso con `puede_verificar_aptitud()` y valida `AptitudForm`.
-3. El servicio `verificar_aptitud()` abre una transacción, relee el expediente con bloqueo y llama a `cambiar_estado()`.
-4. El modelo valida la transición PLAN\_APROBADO → APTO, guarda el estado y crea el registro en `titulacion_historialexpediente`.
+3. El servicio `declarar_idoneidad()` abre una transacción, relee el expediente con bloqueo y llama a `cambiar_estado()`.
+4. El modelo valida la transición PLAN\_APROBADO → IDONEO, guarda el estado y crea el registro en `titulacion_historialexpediente`.
 5. Al confirmar la transacción, `notificaciones.py` envía el correo y guarda el resultado en `titulacion_correoenviado`.
 6. La vista redirige al detalle con un mensaje de éxito.
 
@@ -86,24 +87,31 @@ SIGET-ITI/SIGET-ITI/
 │   ├── urls.py                # Todas las rutas del sistema
 │   └── wsgi.py / asgi.py      # Entrada para servidores de producción
 ├── core/                      # Capa de presentación y seguridad
-│   ├── views.py               # Panel, estudiantes, convocatorias, expedientes, etapas 1 y 2
-│   ├── tutores_views.py       # Propuesta, bandeja, asignación de tutor, mis tutorías
+│   ├── views.py               # Panel, estudiantes, convocatorias, expedientes, plan e idoneidad
+│   ├── cuentas_views.py       # Registro público del estudiante y cambio de contraseña
+│   ├── etapas_views.py        # Tabla ETAPAS y vista genérica de las etapas 5 a 8
+│   ├── actas_views.py         # Acta de selección y acta de grado imprimibles
+│   ├── reportes_views.py      # Reporte de seguimiento y descarga CSV
+│   ├── tutores_views.py       # Propuesta, bandeja, asignación de tutor, expedientes del docente
 │   ├── docentes_views.py      # Gestión de docentes
+│   ├── middleware.py          # Obliga al estudiante a cambiar la contraseña temporal
 │   ├── forms.py, docentes_forms.py  # Validación de entradas
 │   ├── permisos.py            # Única definición de roles y permisos
 │   ├── context_processors.py  # Rol y permisos disponibles en todas las plantillas
 │   ├── management/commands/   # crear_demo, cargar_demo
-│   └── tests.py               # Pruebas de vistas y permisos
+│   ├── tests.py               # Pruebas de vistas y permisos
+│   └── tests_flujo_completo.py # Recorrido de todo el proceso por las pantallas
 ├── titulacion/                # Capa de negocio y datos
 │   ├── models.py              # Tablas, estados y transiciones
 │   ├── services.py            # Operaciones de negocio con transacción
 │   ├── notificaciones.py      # Correos informativos
 │   ├── admin.py               # Panel de administración
-│   ├── migrations/            # 0001 a 0009: historia del esquema
+│   ├── migrations/            # 0001 a 0015: historia del esquema
 │   └── tests.py               # Pruebas de estados, servicios y correos
-├── templates/                 # 16 pantallas HTML + base.html
-│   └── correos/               # Plantillas del correo (HTML y texto)
-├── static/css/styles.css      # Estilos propios
+├── templates/                 # 21 pantallas HTML + base.html
+│   ├── actas/                 # Actas imprimibles (A4)
+│   └── correos/               # Cambio de estado y credenciales (HTML y texto)
+├── static/css/styles.css      # Estilos con los colores del ITI (vino #AD1D43, plomo #495966)
 ├── correos_enviados/          # Correos guardados en desarrollo (.log)
 └── .venv/                     # Entorno virtual de Python (no versionar)
 ```
@@ -208,7 +216,7 @@ El lanzador del panel de vista previa del editor está en `tesis ITI/.claude/lau
 
 ## 10. Base de datos
 
-La base `siget_iti` en SQL Server 2017 Express tiene 18 tablas: 8 del dominio de titulación y 10 propias de Django. No hay vistas, procedimientos almacenados, funciones, triggers ni jobs: toda la lógica vive en el código Python y el esquema se crea con las migraciones de Django.
+La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio de titulación y 10 propias de Django. No hay vistas, procedimientos almacenados, funciones, triggers ni jobs: toda la lógica vive en el código Python y el esquema se crea con las migraciones de Django.
 
 - **Motor:** Microsoft SQL Server 2017 Express (14.0.2140.2), instancia `SQLEXPRESS`.
 - **Intercalación:** `Modern_Spanish_CI_AS` (sin distinguir mayúsculas, con acentos).
@@ -220,14 +228,16 @@ La base `siget_iti` en SQL Server 2017 Express tiene 18 tablas: 8 del dominio de
 
 | Tabla | Objetivo | Campos importantes | Restricciones e índices |
 | --- | --- | --- | --- |
-| `titulacion_estudiante` | Perfil académico del estudiante | `usuario_id`, `cedula`, `nombres`, `apellidos`, `carrera`, `nivel`, `correo` | `usuario_id` único (1 a 1 con `auth_user`); `cedula` única (10 caracteres); `nivel` entre 1 y 10, y la inscripción exige 3 o más |
+| `titulacion_estudiante` | Perfil académico del estudiante | `usuario_id`, `tipo_identificacion` (CEDULA / PASAPORTE), `cedula`, `nombres`, `apellidos`, `carrera` (18 carreras del ITI), `nivel`, `correo`, `correo_institucional`, `celular`, `debe_cambiar_clave` | `usuario_id` único (1 a 1 con `auth_user`); `cedula` única (hasta 20 caracteres); `nivel` entre 1 y 4, y la inscripción exige 3 o más |
 | `titulacion_convocatoria` | Período de titulación | `nombre`, `fecha_inicio`, `fecha_fin`, `activa` | — |
-| `titulacion_expediente` | Proceso de un estudiante en una convocatoria | `estudiante_id`, `convocatoria_id`, `modalidad` (PIG / COMPLEXIVO), `estado` (15 valores), `tema`, `observaciones`, `fecha_registro` | Único por (`estudiante_id`, `convocatoria_id`): `unique_estudiante_convocatoria` |
-| `titulacion_verificacionaptitud` | Checklist de la etapa 2 | `expediente_id`, `malla_cumplida`, `practicas_cumplidas`, `horas_practicas`, `vinculacion_cumplida`, `horas_vinculacion`, `idioma_a2`, `sin_deudas`, `observaciones`, `verificado_por_id`, `fecha` | `expediente_id` único (una verificación por expediente); solo lectura en el admin |
+| `titulacion_expediente` | Proceso de un estudiante en una convocatoria | `estudiante_id`, `convocatoria_id`, `modalidad` (PIG / COMPLEXIVO), `estado` (17 valores), `tema`, `observaciones`, `fecha_registro`, `fecha_limite`, `nota_teorico`, `asesor_id`, `nota_tutor`, `lector_especialista_id`, `lector_metodologico_id`, `nota_lector_especialista`, `nota_lector_metodologico`, `fecha_defensa` | Único por (`estudiante_id`, `convocatoria_id`): `unique_estudiante_convocatoria` |
+| `titulacion_verificacionaptitud` | Declaración de idoneidad (etapa 4) | `expediente_id`, `malla_cumplida`, `practicas_cumplidas`, `horas_practicas`, `vinculacion_cumplida`, `horas_vinculacion`, `idioma_a2`, `sin_deudas`, `observaciones`, `verificado_por_id`, `fecha` | `expediente_id` único (una verificación por expediente); solo lectura en el admin |
 | `titulacion_historialexpediente` | Trazabilidad: un registro por cambio de estado | `expediente_id`, `estado_anterior`, `estado_nuevo`, `fecha`, `usuario_id`, `observacion` | Solo lectura en el admin |
 | `titulacion_correoenviado` | Constancia de cada correo informativo | `expediente_id`, `cambio_id`, `destinatarios`, `asunto`, `fecha`, `enviado`, `error` | Solo lectura en el admin |
 | `titulacion_asignaciontutor` | Propuesta y asignación oficial del tutor (PIG) | `expediente_id`, `tutor_propuesto_id`, `justificacion_propuesta`, `tutor_asignado_id`, `estado` (SIN\_PROPUESTA / PENDIENTE / ASIGNADO), `fecha_propuesta`, `fecha_asignacion`, `asignado_por_id`, `justificacion` | `expediente_id` único (una por expediente); el modelo valida sus reglas al guardar |
 | `titulacion_perfildocente` | Datos académicos y disponibilidad del docente | `usuario_id`, `carrera`, `especialidad`, `titulo_academico`, `disponible`, `fecha_registro` | `usuario_id` único |
+| `titulacion_expediente_tribunal` | Miembros del tribunal (etapa 7) | `expediente_id`, `user_id` | El primero registrado es el presidente |
+| `titulacion_actagrado` | Acta de grado (etapa 8) | `expediente_id`, `nota_malla`, `nota_trabajo`, `nota_defensa`, `nota_grado`, `registrada_por_id`, `fecha` | `expediente_id` único; `nota_grado` = promedio de las tres notas |
 
 ### Tablas de Django
 
@@ -239,7 +249,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 18 tablas: 8 del dominio de
 | `django_session` | Sesiones activas |
 | `django_admin_log` | Acciones hechas desde el panel de administración |
 | `django_content_type` | Catálogo interno de modelos |
-| `django_migrations` | Migraciones aplicadas (0001 a 0009 en `titulacion`) |
+| `django_migrations` | Migraciones aplicadas (0001 a 0015 en `titulacion`) |
 
 ### Migraciones de la aplicación
 
@@ -251,6 +261,12 @@ La base `siget_iti` en SQL Server 2017 Express tiene 18 tablas: 8 del dominio de
 | 0007 | Datos: conversión de estados antiguos y historial inicial |
 | 0008 | Tabla de correos enviados |
 | 0009 | Campo `nivel` del estudiante (los existentes quedan en 3) y tabla de verificación de aptitud |
+| 0010 | Campos del flujo v2: fecha límite, notas, asesor, lectores, tribunal, fecha de defensa y tabla del acta de grado |
+| 0011 | Datos: renombra estados (REGISTRADO → OPCION\_SELECCIONADA, APTO → IDONEO, NO\_APTO → NO\_IDONEO, CAMBIO\_OPCION → REPROBADO) |
+| 0012 | Registro del estudiante: tipo de identificación, correo institucional, celular, `debe_cambiar_clave` |
+| 0013 | Datos: carrera de los estudiantes con el nombre oficial del ITI |
+| 0014 | Nivel limitado de 1 a 4 |
+| 0015 | Datos: carrera de los docentes con el nombre oficial del ITI |
 
 > **ADVERTENCIA:** Las migraciones de datos 0005 y 0007 no tienen reversa (`noop`). Para volver atrás hay que restaurar un respaldo.
 
@@ -265,11 +281,14 @@ erDiagram
     AUTH_USER }o--o{ AUTH_GROUP : "roles"
     ESTUDIANTE ||--o{ EXPEDIENTE : "tiene"
     CONVOCATORIA ||--o{ EXPEDIENTE : "agrupa"
-    EXPEDIENTE ||--o| VERIFICACION_APTITUD : "etapa 2"
+    EXPEDIENTE ||--o| VERIFICACION_APTITUD : "etapa 4"
     EXPEDIENTE ||--o{ HISTORIAL_EXPEDIENTE : "registra cambios"
     EXPEDIENTE ||--o{ CORREO_ENVIADO : "notifica"
     HISTORIAL_EXPEDIENTE ||--o{ CORREO_ENVIADO : "origina"
     EXPEDIENTE ||--o| ASIGNACION_TUTOR : "tutor PIG"
+    EXPEDIENTE ||--o| ACTA_GRADO : "etapa 8"
+    EXPEDIENTE }o--o{ AUTH_USER : "tribunal"
+    AUTH_USER |o--o{ EXPEDIENTE : "asesor / lectores"
     AUTH_USER |o--o{ ASIGNACION_TUTOR : "tutor propuesto / asignado / asignado por"
     AUTH_USER |o--o{ HISTORIAL_EXPEDIENTE : "usuario que cambia"
     AUTH_USER |o--o{ VERIFICACION_APTITUD : "verificado por"
@@ -280,12 +299,15 @@ erDiagram
 - **Transiciones:** `Expediente.TRANSICIONES` define qué estado puede seguir a cada uno; `cambiar_estado()` rechaza cualquier otro cambio y crea el registro de historial.
 - **Modalidad:** los estados `SOLO_PIG` no se ofrecen al Complexivo y viceversa.
 - **Nivel mínimo:** `Estudiante.NIVEL_MINIMO_TITULACION = 3`; `puede_iniciar_titulacion` lo evalúa y `services.inscribir_estudiante()` rechaza a quien no lo cumpla.
-- **Aptitud:** `VerificacionAptitud.REQUISITOS` lista los cinco requisitos; `cumple_todo` es verdadero solo si todos están marcados y de eso depende APTO o NO\_APTO. Las horas son informativas.
-- **Asignación de tutor:** solo expedientes PIG en Apto o posterior; los tutores deben pertenecer al grupo TUTOR; el estado de la asignación debe ser coherente con sus campos. Se valida en `AsignacionTutor.clean()`, que se ejecuta en cada `save()`.
+- **Aptitud:** `VerificacionAptitud.REQUISITOS` lista los cinco requisitos; `cumple_todo` es verdadero solo si todos están marcados y de eso depende IDONEO o NO\_IDONEO. Las horas son informativas.
+- **Plazos:** `PLAZO_PIG` = EN\_DESARROLLO, PRORROGA\_1, PRORROGA\_2. La fecha límite inicial es de 6 meses y cada prórroga suma 3 meses (`MESES_PRORROGA`) a la fecha vigente; el tutor no puede calificar después de la fecha límite.
+- **Notas:** `NOTA_MINIMA = 7` sobre 10 para teórico, tutor y lectores; la nota del trabajo es la del tutor (PIG) o la del teórico (Complexivo).
+- **Acta de grado:** solo en DEFENSA\_PROGRAMADA y en la fecha de defensa o después; `nota_grado` es el promedio de malla, trabajo y defensa.
+- **Asignación de tutor:** solo expedientes PIG en Idóneo o posterior; los tutores deben pertenecer al grupo TUTOR; el estado de la asignación debe ser coherente con sus campos. Se valida en `AsignacionTutor.clean()`, que se ejecuta en cada `save()`.
 
 ## 12. APIs y rutas HTTP
 
-SIGET-ITI no expone una API REST ni JSON: sus 22 rutas devuelven páginas HTML y se definen en `config/urls.py`. Todas, salvo `/login/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
+SIGET-ITI no expone una API REST ni JSON: sus 30 rutas devuelven páginas HTML (y una descarga CSV) y se definen en `config/urls.py`. Todas, salvo `/login/` y `/registro/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
 
 **Autenticación común:** cookie de sesión de Django (`sessionid`), guardada en la tabla `django_session`. **Headers:** los del navegador; no se usan headers propios.
 
@@ -295,6 +317,8 @@ SIGET-ITI no expone una API REST ni JSON: sus 22 rutas devuelven páginas HTML y
 | --- | --- | --- | --- | --- | --- |
 | GET, POST | `/login/` | `login` | `LoginView` de Django | Público | `username`, `password` |
 | POST | `/logout/` | `logout` | `LogoutView` de Django | Con sesión | — |
+| GET, POST | `/registro/` | `registro_estudiante` | `cuentas_views.registro_estudiante` | Público (con convocatoria vigente) | `tipo_identificacion`, `cedula`, `nombres`, `apellidos`, `correo`, `correo_institucional`, `celular`, `carrera`, `nivel` |
+| GET, POST | `/cambiar-clave/` | `cambiar_clave` | `cuentas_views.cambiar_clave` | Con sesión | `old_password`, `new_password1`, `new_password2` |
 | GET, POST | `/admin/` | — | Admin de Django | Personal staff / superusuario | — |
 | GET | `/` | `dashboard` | `views.dashboard` | Con sesión | — |
 | GET | `/estudiantes/` | `estudiantes` | `views.lista_estudiantes` | Coordinador, Titulación, Secretaría | — |
@@ -307,16 +331,36 @@ SIGET-ITI no expone una API REST ni JSON: sus 22 rutas devuelven páginas HTML y
 | GET, POST | `/expedientes/inscripcion/` | `inscribir_estudiante` | `views.inscribir_estudiante` | Estudiante | `convocatoria`, `modalidad` |
 | GET | `/expedientes/<id>/` | `detalle_expediente` | `views.detalle_expediente` | Coordinador, Titulación, Secretaría; Estudiante (propio) | — |
 | GET, POST | `/expedientes/<id>/resultado-plan/` | `registrar_resultado_plan` | `views.registrar_resultado_plan` | Coordinador | `tema`, `resultado`, `observacion` |
-| GET, POST | `/expedientes/<id>/aptitud/` | `verificar_aptitud` | `views.verificar_aptitud` | Titulación | `malla_cumplida`, `practicas_cumplidas`, `horas_practicas`, `vinculacion_cumplida`, `horas_vinculacion`, `idioma_a2`, `sin_deudas`, `observaciones` |
+| GET, POST | `/expedientes/<id>/aptitud/` | `verificar_aptitud` | `views.verificar_aptitud` (declaración de idoneidad) | Titulación | `malla_cumplida`, `practicas_cumplidas`, `horas_practicas`, `vinculacion_cumplida`, `horas_vinculacion`, `idioma_a2`, `sin_deudas`, `observaciones` |
 | GET, POST | `/expedientes/<id>/proponer-tutor/` | `proponer_tutor` | `tutores_views.proponer_tutor` | Estudiante (propio; ajeno → 404) | `tutor_propuesto`, `justificacion_propuesta` |
 | GET | `/tutores/asignaciones/` | `bandeja_tutores` | `tutores_views.bandeja_tutores` | Titulación | — |
-| GET, POST | `/expedientes/<id>/asignar-tutor/` | `asignar_tutor` | `tutores_views.asignar_tutor` | Titulación | `tutor_asignado`, `justificacion` |
-| GET | `/tutores/mis-tutorias/` | `mis_tutorias` | `tutores_views.mis_tutorias` | Tutor | — |
+| GET, POST | `/expedientes/<id>/asignar-tutor/` | `asignar_tutor` | `tutores_views.asignar_tutor` | Titulación | `tutor_asignado`, `fecha_limite`, `justificacion` |
+| GET | `/tutores/mis-tutorias/` | `mis_tutorias` | `tutores_views.mis_tutorias` | Docente (tutor, asesor, lector o tribunal) | — |
+| GET, POST | `/expedientes/<id>/etapa/<slug>/` | `registrar_etapa` | `etapas_views.registrar_etapa` | Según la etapa (tabla siguiente) | Según la etapa |
+| GET | `/expedientes/<id>/acta-seleccion/` | `acta_seleccion` | `actas_views.acta_seleccion` | Quien puede ver el expediente | — |
+| GET | `/expedientes/<id>/acta-grado/` | `acta_grado` | `actas_views.acta_grado` | Quien puede ver el expediente (404 si no hay acta) | — |
+| GET | `/reportes/seguimiento/` | `reporte_seguimiento` | `reportes_views.reporte_seguimiento` | Coordinador, Titulación, Secretaría | Query: `convocatoria`, `carrera`, `modalidad`, `formato=csv` |
 | GET | `/docentes/` | `docentes` | `docentes_views.lista_docentes` | Titulación | Query: `buscar` |
 | GET, POST | `/docentes/nuevo/` | `crear_docente` | `docentes_views.crear_docente` | Titulación | `username`, `first_name`, `last_name`, `email`, `carrera`, `especialidad`, `titulo_academico`, `disponible` |
 | GET, POST | `/docentes/<id>/editar/` | `editar_docente` | `docentes_views.editar_docente` | Titulación | Igual que crear (sin cambiar `username`) |
 
-> **NOTA:** El superusuario pasa todas las verificaciones de rol, excepto las que son exclusivas del Estudiante (inscribirse, proponer tutor) y del Tutor (Mis tutorías).
+### Etapas 5 a 8 (`<slug>` de `registrar_etapa`)
+
+Cada etapa se declara una sola vez en el diccionario `ETAPAS` de `core/etapas_views.py`: estados en que aplica, modalidad, quién puede, formulario y servicio. `acciones_disponibles()` usa la misma tabla para mostrar los botones del detalle del expediente.
+
+| Slug | Etapa | Estados | Modalidad | Quién | Campos | Servicio |
+| --- | --- | --- | --- | --- | --- | --- |
+| `nota-teorico` | 5 | IDONEO, SEGUNDA\_OPORTUNIDAD | Complexivo | Titulación | `nota` | `registrar_nota_teorico` |
+| `asesor` | 5 | TEORICO\_APROBADO | Complexivo | Titulación | `asesor`, `fecha_limite` | `asignar_asesor` |
+| `prorroga` | 5 | EN\_DESARROLLO, PRORROGA\_1 | PIG | Titulación | `fecha_limite`, `observacion` | `registrar_prorroga` |
+| `reprobar-plazo` | 5 | PRORROGA\_2 | PIG | Titulación | `observacion` | `reprobar_por_plazo` |
+| `nota-tutor` | 6 | PLAZO\_PIG | PIG | Tutor del expediente | `nota` | `registrar_nota_tutor` |
+| `lectores` | 6 | APROBADO\_TUTOR | PIG | Titulación | `especialista`, `metodologico` | `asignar_lectores` |
+| `nota-lector` | 6 | EN\_LECTURA | PIG | Lector sin nota registrada | `nota` | `registrar_nota_lector` |
+| `tribunal` | 7 | APROBADO\_LECTORES, ASESOR\_ASIGNADO | Ambas | Titulación | `presidente`, `vocal_1`, `vocal_2`, `fecha_defensa` | `registrar_tribunal` |
+| `acta` | 8 | DEFENSA\_PROGRAMADA | Ambas | Secretaría | `nota_malla`, `nota_defensa` | `registrar_acta_grado` |
+
+> **NOTA:** El superusuario pasa todas las verificaciones de rol, excepto las exclusivas del Estudiante (inscribirse, proponer tutor) y del docente (Mis expedientes, notas de tutor y lector).
 
 ## 13. Integraciones
 
@@ -325,10 +369,10 @@ La única integración externa es el correo saliente; no hay conexión con siste
 | Aspecto | Correo informativo |
 | --- | --- |
 | Sistema | Servidor SMTP (por definir; por ejemplo, la cuenta institucional) |
-| Objetivo | Avisar al estudiante cada cambio de estado; avisar a Titulación cuando el tutor aprueba el proyecto |
+| Objetivo | Avisar al estudiante cada cambio de estado; enviar las credenciales al registrarse; avisar a Titulación cuando el tutor aprueba el proyecto |
 | Método | SMTP con TLS, puerto 587 por defecto (`EmailMultiAlternatives` de Django: HTML + texto) |
 | Autenticación | Usuario y clave SMTP por variables de entorno |
-| Datos enviados | Nombre del estudiante, convocatoria, opción de titulación, estado, fecha, observación, tema, nombre del tutor |
+| Datos enviados | Nombre del estudiante, convocatoria, opción, estado, fecha, observación, tema, tutor o asesor, fecha límite, fecha de defensa, tribunal y notas según la etapa. El correo de credenciales indica el usuario y que la contraseña temporal es el número de identificación, sin escribirla |
 | Datos recibidos | Ninguno |
 | Frecuencia | Uno por cambio de estado |
 | Timeout | 15 s |
@@ -360,12 +404,19 @@ Toda operación que cambia datos pasa por `titulacion/services.py`. Las funcione
 | Función | Qué hace | Tablas que escribe |
 | --- | --- | --- |
 | `crear_convocatoria`, `alternar_convocatoria` | Crea cerrada; abre o cierra | `convocatoria` |
-| `inscribir_estudiante` | Exige nivel ≥ 3, revalida la convocatoria, crea el expediente en REGISTRADO, historial y correo | `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_estudiante` | Exige convocatoria vigente, valida la cédula (módulo 10), crea el usuario (usuario = clave temporal = identificación), grupo ESTUDIANTE y perfil con `debe_cambiar_clave`; envía las credenciales | `auth_user`, `auth_user_groups`, `estudiante` |
+| `cambiar_clave_temporal` | Quita la marca de cambio obligatorio | `estudiante` |
+| `inscribir_estudiante` | Exige nivel ≥ 3, revalida la convocatoria, crea el expediente en OPCION\_SELECCIONADA, historial y correo | `expediente`, `historialexpediente`, `correoenviado` |
 | `cambiar_estado` | Único punto de cambio de estado: valida, guarda historial, programa el correo | `expediente`, `historialexpediente`, `correoenviado` |
-| `registrar_resultado_plan` | Etapa 1: tema + PLAN\_APROBADO / PLAN\_NEGADO | `expediente`, `historialexpediente`, `correoenviado` |
-| `verificar_aptitud` | Etapa 2: guarda el checklist en `verificacionaptitud` y declara APTO solo si cumple los cinco requisitos; si no, NO\_APTO con los pendientes en el historial | `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_resultado_plan` | Etapa 3: tema + PLAN\_APROBADO / PLAN\_NEGADO | `expediente`, `historialexpediente`, `correoenviado` |
+| `declarar_idoneidad` | Etapa 4: guarda el checklist en `verificacionaptitud` y declara IDONEO solo si cumple los cinco requisitos; si no, NO\_IDONEO con los pendientes en el historial | `expediente`, `historialexpediente`, `correoenviado` |
 | `proponer_tutor` | Crea la solicitud de tutor | `asignaciontutor` |
-| `asignar_tutor` | Asigna el tutor oficial y pasa a EN\_DESARROLLO | `asignaciontutor`, `expediente`, `historialexpediente`, `correoenviado` |
+| `asignar_tutor` | Asigna el tutor oficial con su fecha límite y pasa a EN\_DESARROLLO | `asignaciontutor`, `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_nota_teorico`, `asignar_asesor` | Etapa 5 del Complexivo: nota con dos oportunidades; asesor y fecha del componente práctico | `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_prorroga`, `reprobar_por_plazo` | Etapa 5 del PIG: hasta dos prórrogas posteriores a la fecha vigente; reprobado al vencer la segunda | `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_nota_tutor`, `asignar_lectores`, `registrar_nota_lector` | Etapa 6 del PIG: nota del tutor dentro del plazo; dos lectores distintos entre sí y del tutor; cambia de estado cuando están las dos notas | `expediente`, `historialexpediente`, `correoenviado` |
+| `registrar_tribunal` | Etapa 7: miembros sin repetir y fecha de defensa no pasada | `expediente`, `expediente_tribunal`, `historialexpediente`, `correoenviado` |
+| `registrar_acta_grado` | Etapa 8: calcula la nota de grado y pasa a GRADUADO | `actagrado`, `expediente`, `historialexpediente`, `correoenviado` |
 | `registrar_docente`, `actualizar_docente` | Crea el usuario sin contraseña, grupo TUTOR y perfil; o lo actualiza | `auth_user`, `auth_user_groups`, `perfildocente` |
 
 ## 15. Docker / Contenedores
@@ -466,7 +517,7 @@ sqlcmd -S "localhost\SQLEXPRESS" -E -Q "ALTER DATABASE siget_iti SET SINGLE_USER
 | Estadísticas e índices | Mensual | `EXEC sp_updatestats;` en `siget_iti` |
 | Espacio en disco | Mensual | Tamaño de la base (límite de 10 GB en Express) y carpeta `Backup` |
 | Dependencias | Trimestral | Revisar actualizaciones de seguridad de Django 5.2 y `mssql-django` |
-| Pruebas | En cada cambio | `manage.py test` (35 pruebas) |
+| Pruebas | En cada cambio | `manage.py test` (73 pruebas) |
 
 ### Mantenimiento correctivo
 
@@ -489,6 +540,8 @@ sqlcmd -S "localhost\SQLEXPRESS" -E -Q "ALTER DATABASE siget_iti SET SINGLE_USER
 | Docente no puede entrar | Login rechazado | Creado sin contraseña | `/admin/` → usuario | Asignar contraseña desde el admin | — |
 | Correos no llegan | «No enviado» en el historial | SMTP mal configurado o caído | Consulta de la sección 16 | Corregir variables `SIGET_EMAIL_*` | Infraestructura |
 | Correos no salen y no hay error | Archivos en `correos_enviados/` | `SIGET_EMAIL_SERVIDOR` vacío | Variable de entorno | Configurar SMTP | — |
+| No aparece el formulario de registro | «No hay una convocatoria de titulación abierta» | Ninguna convocatoria abierta con hoy dentro del período | Convocatorias | Abrir la convocatoria | — |
+| La Secretaría no puede guardar el acta | «El acta se registra en la fecha de defensa…» | Aún no llega la fecha de defensa | `fecha_defensa` del expediente | Registrar el acta ese día o después | — |
 | No se puede borrar un registro | `ProtectedError` | Claves foráneas `PROTECT` | Registros relacionados | Es intencional: no se borra trazabilidad | Desarrollo |
 | Cambio de estado rechazado | «No se puede pasar de X a Y» | Transición no permitida | `Expediente.TRANSICIONES` | Seguir el flujo del diagrama | Desarrollo |
 | Puerto ocupado | `Error: That port is already in use` | Otro proceso en 8000 | `netstat -ano` | Detener el proceso o usar otro puerto | — |
@@ -557,20 +610,24 @@ Se ejecuta rollback cuando, tras un despliegue, el smoke test falla o aparecen e
 
 ## 25. QA y pruebas
 
-El proyecto tiene 35 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API), de rendimiento ni de interfaz con navegador.
+El proyecto tiene 73 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API) ni de rendimiento. Además, la versión 1.0 se verificó abriendo 3 412 páginas con 10 usuarios de distintos roles sobre los datos de desarrollo, sin errores 500.
 
 ```bash
 .venv/Scripts/python.exe manage.py test
 ```
 
-| Archivo | Grupo | Pruebas | Qué cubre |
-| --- | --- | --- | --- |
-| `titulacion/tests.py` | Transiciones | 8 | Caminos felices PIG y Complexivo, segunda oportunidad, estados finales, saltos prohibidos, separación por modalidad, historial |
-| `titulacion/tests.py` | Servicios | 6 | Inscripción e historial inicial, convocatoria cerrada, tema obligatorio, resultado del plan, aptitud, solicitud de tutor única |
-| `titulacion/tests.py` | Etapas 1 y 2 | 4 | Nivel menor a 3 rechazado, checklist completo da APTO, requisito faltante da NO\_APTO con detalle, NO\_APTO sin observación no guarda nada |
-| `titulacion/tests.py` | Notificaciones | 6 | Un mensaje por estado, envío al estudiante, sin correo si la transacción se revierte, alerta a Titulación, fallo de envío registrado, estudiante sin correo |
-| `core/tests.py` | Flujo en vistas | 7 | Asignar tutor, resultado del plan por Coordinador, 403 a Titulación en el plan, checklist incompleto sin observación, checklist completo, aviso de nivel en la inscripción, historial en el detalle |
-| `core/tests.py` | Permisos | 4 | Prioridad de roles, superusuario no es estudiante, matriz de acceso por rol (12 casos), menú por rol |
+| Archivo | Grupo | Qué cubre |
+| --- | --- | --- |
+| `titulacion/tests.py` | `TransicionesExpedienteTests` | Caminos PIG y Complexivo, segunda oportunidad, estados finales, saltos prohibidos, separación por modalidad, historial |
+| `titulacion/tests.py` | `ServiciosTests` | Inscripción, convocatoria cerrada, tema obligatorio, resultado del plan, idoneidad, solicitud de tutor única |
+| `titulacion/tests.py` | `EtapasSeleccionEIdoneidadTests` | Nivel menor a 3 rechazado, checklist completo e incompleto |
+| `titulacion/tests.py` | `EtapasFlujoV2Tests` | Teórico, asesor, prórrogas, plazo vencido, tutor, lectores, tribunal, acta y nota de grado |
+| `titulacion/tests.py` | `NotificacionesTests` | Un mensaje por estado, envío tras confirmar, alerta a Titulación, fallos registrados |
+| `core/tests.py` | `FlujoExpedienteVistasTests`, `EtapasVistasTests` | Pantallas de cada etapa y botones según rol y estado |
+| `core/tests.py` | `PermisosTests`, `PrepararDemoTests` | Matriz de acceso por rol, menú, reinicio de la demo |
+| `core/tests.py` | `RegistroEstudianteTests` | Registro, cédula inválida, sin convocatoria, cambio de contraseña obligatorio |
+| `core/tests.py` | `ActasYReporteTests`, `CarreraDocenteTests` | Actas, acceso a actas ajenas, reporte, CSV, carrera del docente |
+| `core/tests_flujo_completo.py` | `FlujoCompletoTests` | Todo el proceso por las pantallas, de la convocatoria al acta de grado, para PIG y Complexivo, incluidos los correos |
 
 ### Checklist posterior al despliegue
 
@@ -601,14 +658,13 @@ El proyecto tiene 35 pruebas automatizadas de Django que se ejecutan contra una 
 
 ## 27. Limitaciones conocidas
 
-- Solo existen pantallas hasta la asignación de tutor; los estados de las etapas 3 y 4 no tienen interfaz.
-- No hay acta de selección de opción, fecha límite ni prórrogas, notas, rúbricas, lectores, defensa ni acta de grado.
+- Las actas usan un formato propio hasta recibir el formato oficial del ITI; la ciudad está fija en «Quito».
+- Solo se registra la nota final de cada rúbrica; las rúbricas no se cargan en el sistema.
 - El perfil del estudiante duplica nombres y correo que ya están en `auth_user`. Los estudiantes migrados quedaron con nivel 3 por defecto.
 - La verificación de aptitud y las demás decisiones no se pueden corregir desde la interfaz.
-- Docentes creados sin contraseña y sin flujo de activación; no hay recuperación de contraseña.
+- Docentes creados sin contraseña y sin flujo de activación; no hay recuperación de contraseña. Los estudiantes sí reciben acceso al registrarse.
 - No hay reenvío de correos fallidos.
 - El panel de control muestra cifras globales a todos los roles.
-- La pantalla no se adapta bien a anchos angostos (el menú lateral ocupa la vista).
 - Dos expedientes demo (#1 y #7) están en «En desarrollo con tutor» sin tutor asignado, heredado de los datos de prueba.
 - Sin archivos estáticos para producción (`STATIC_ROOT`) ni servidor de aplicación.
 
@@ -633,13 +689,12 @@ El proyecto tiene 35 pruebas automatizadas de Django que se ejecutan contra una 
 - Correos fallidos sin reintento ni reenvío.
 - `.venv` dentro de OneDrive: se sincroniza y se rompe al cambiar de equipo.
 - Datos de estudiante duplicados entre `titulacion_estudiante` y `auth_user`.
-- El rol LECTOR existe sin funcionalidad.
+- El grupo LECTOR existe sin uso: los lectores se eligen entre los docentes (grupo TUTOR).
 
 ### Bajo
 
 - Dependencia de CDN para los estilos.
 - El panel muestra cifras globales a todos los roles.
-- Diseño poco adaptado a pantallas angostas.
 
 ## 29. Recomendaciones
 
@@ -710,4 +765,4 @@ $env:SIGET_EMAIL_REMITENTE = 'SIGET-ITI <notificaciones@ejemplo.edu.ec>'
 | Repositorio GitHub oficial | Docente asesora (indicó que compartiría uno; mientras tanto el código está en AnySOlQ/SIGET-ITI, privado) |
 | Puerto TCP de la instancia SQL Server | Administrador de configuración de SQL Server |
 | Gestor de base definitivo de la institución | ITI (la docente pidió un diseño independiente del gestor) |
-| Reglas de negocio de las etapas 3 y 4 (nota de grado, acta, prórrogas) | Requerimiento funcional pendiente de la docente asesora |
+| Formato oficial del acta de selección y del acta de grado | Docente asesora / Unidad de Titulación |
