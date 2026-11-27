@@ -71,7 +71,6 @@ Fuera del alcance, por decisión de la dueña del proceso:
 
 Limitaciones conocidas:
 
-- Los docentes registrados desde **Gestión de docentes** se crean sin contraseña; el Administrador debe asignársela antes de que puedan ingresar.
 - No existe recuperación de contraseña desde la pantalla de inicio.
 - Las decisiones registradas no se pueden deshacer desde las pantallas.
 
@@ -82,7 +81,7 @@ Limitaciones conocidas:
 | Equipo | Computador con navegador web | Pantalla de 1280 px de ancho o más |
 | Navegador | Chrome, Edge o Firefox actuales | La versión más reciente |
 | Red | Acceso al servidor donde corre SIGET-ITI | Acceso a internet: los estilos (Bootstrap) se cargan desde internet |
-| Usuario | Estudiantes: se registran solos. Personal y docentes: cuenta creada por la Unidad de Titulación o el Administrador | — |
+| Usuario | Estudiantes: se registran solos. Docentes: los registra la Unidad de Titulación y reciben su usuario por correo. Personal administrativo: cuenta creada por el Administrador | — |
 | Correo | Estudiantes: correo personal en el registro | Correo institucional, para recibir los avisos |
 
 > **NOTA:** Un usuario sin rol puede iniciar sesión, pero solo verá el panel de control. Si le pasa, pida al Administrador que le asigne su rol.
@@ -96,9 +95,11 @@ Limitaciones conocidas:
 
 Si intenta abrir una pantalla sin haber iniciado sesión, el sistema le pide iniciar sesión y luego lo lleva a esa pantalla.
 
-**Primer ingreso del estudiante:** su usuario y su contraseña temporal son su número de identificación. Al ingresar, el sistema lo lleva a **Cambiar contraseña** y no le deja usar otra pantalla hasta que la cambie.
+**Primer ingreso:** el usuario y la contraseña temporal del estudiante son su número de identificación; la contraseña temporal del docente es su nombre de usuario. Al ingresar, el sistema lo lleva a **Cambiar contraseña** y no le deja usar otra pantalla hasta que la cambie.
 
 **Cambiar contraseña:** cualquier usuario puede hacerlo desde la opción **Cambiar contraseña** del menú. Pide la contraseña actual y la nueva dos veces.
+
+**Cierre de sesión por inactividad:** si pasan **10 minutos** sin usar el sistema, la sesión se cierra sola. Al hacer clic o presionar una tecla después de ese tiempo, aparece el aviso «El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.» y el sistema lo lleva a la pantalla de inicio de sesión, donde debe ingresar de nuevo su usuario y contraseña. Mientras trabaja en una pantalla (clics, teclas o desplazamiento) la sesión se mantiene abierta, aunque no cambie de página. La sesión también termina al cerrar el navegador.
 
 **Recuperación de acceso:** no hay opción «¿Olvidó su contraseña?». Solicite una nueva al Administrador.
 
@@ -110,9 +111,10 @@ Si intenta abrir una pantalla sin haber iniciado sesión, el sistema le pide ini
 | --- | --- | --- |
 | «Usuario o contraseña incorrectos» | Datos mal escritos; Bloq Mayús activado | Revise y vuelva a escribir |
 | El estudiante no recuerda su usuario | — | Es su número de identificación |
-| Docente recién registrado no puede entrar | Se creó sin contraseña | Pida al Administrador que le asigne una |
-| Siempre vuelve a «Cambiar contraseña» | Es el primer ingreso del estudiante | Cambie la contraseña; luego verá su menú |
+| El docente no sabe su contraseña inicial | — | Es su nombre de usuario, que llegó a su correo |
+| Siempre vuelve a «Cambiar contraseña» | Es el primer ingreso | Cambie la contraseña; luego verá su menú |
 | Página de «acceso prohibido» (403) | La pantalla no corresponde a su rol | Use solo las opciones de su menú |
+| «El tiempo de sesión ha expirado…» | Pasaron 10 minutos sin usar el sistema | Vuelva a ingresar con su usuario y contraseña |
 
 ## 8. Interfaz del sistema
 
@@ -368,6 +370,7 @@ Lista los expedientes en los que el docente participa como tutor, asesor, lector
 
 - **Buscar docente** por nombre, usuario, correo, carrera o especialidad.
 - **+ Nuevo docente** / **Editar:** usuario (no se cambia después), nombres, apellidos, correo institucional (único), **Carrera** (lista de carreras del ITI), especialidad, título y **Disponible para nuevas tutorías**. Solo los docentes disponibles aparecen en las listas de tutores, asesores, lectores y tribunal.
+- **Acceso del docente:** al registrarlo, el docente recibe por correo su usuario. Su primera contraseña es su nombre de usuario y el sistema le pide cambiarla en su primer ingreso.
 
 ### F-22 Correos informativos automáticos
 
@@ -443,7 +446,7 @@ Cada caso sigue los pasos de su función. Los flujos alternativos son los result
 - Confirme el estudiante (cédula) y el expediente antes de registrar notas.
 - Escriba observaciones que el estudiante pueda entender; llegan en el correo.
 - Mantenga actualizada la disponibilidad de los docentes.
-- Cierre sesión al terminar, sobre todo en equipos compartidos.
+- Cierre sesión al terminar, sobre todo en equipos compartidos. Si lo olvida, el sistema la cierra tras 10 minutos sin uso.
 
 ## 15. Soporte
 
@@ -459,6 +462,5 @@ Contacte a soporte si un problema persiste o si necesita corregir un dato guarda
 | Ciudad que figura en las actas (hoy «Quito») | Unidad de Titulación |
 | Dirección web de producción | TI del ITI al definir el despliegue |
 | Canal oficial de soporte | Unidad de Titulación |
-| Procedimiento para dar contraseña a los docentes registrados | Equipo de desarrollo |
 | Recuperación de contraseña | Equipo de desarrollo |
 | Remitente oficial de los correos (cuenta institucional) | TI del ITI |

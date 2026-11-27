@@ -860,3 +860,67 @@ class CarreraDocenteTests(TestCase):
         )
 
         self.assertTrue(formulario.is_valid(), formulario.errors)
+
+
+class AccesoDocenteTests(TestCase):
+    """El docente creado desde Gestión de docentes puede ingresar:
+    su primera contraseña es su usuario y debe cambiarla."""
+
+    def setUp(self):
+
+        self.unidad = User.objects.create_user("unidad", password="Clave2026!")
+        self.unidad.groups.add(Group.objects.create(name="TITULACION"))
+
+    def registrar(self):
+
+        self.client.force_login(self.unidad)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta = self.client.post(reverse("crear_docente"), {
+                "username": "rpaz",
+                "first_name": "Rosa",
+                "last_name": "Paz",
+                "email": "rosa@demo.local",
+                "carrera": "",
+                "disponible": "on",
+            })
+
+        self.assertRedirects(respuesta, reverse("docentes"))
+        self.client.logout()
+
+    def test_recibe_su_usuario_por_correo_sin_la_contrasena(self):
+
+        self.registrar()
+
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["rosa@demo.local"])
+        self.assertIn("Usuario: rpaz", correo.body)
+        self.assertIn("su nombre de usuario", correo.body)
+
+    def test_debe_cambiar_la_contrasena_en_el_primer_ingreso(self):
+
+        self.registrar()
+
+        self.assertTrue(
+            self.client.login(username="rpaz", password="rpaz")
+        )
+        self.assertRedirects(
+            self.client.get(reverse("mis_tutorias")), reverse("cambiar_clave")
+        )
+        self.assertContains(
+            self.client.get(reverse("cambiar_clave")), "nombre de usuario"
+        )
+
+        self.client.post(reverse("cambiar_clave"), {
+            "old_password": "rpaz",
+            "new_password1": "OtraClave2026!",
+            "new_password2": "OtraClave2026!",
+        })
+
+        self.assertEqual(
+            self.client.get(reverse("mis_tutorias")).status_code, 200
+        )
+        self.assertFalse(
+            PerfilDocente.objects.get(usuario__username="rpaz").debe_cambiar_clave
+        )

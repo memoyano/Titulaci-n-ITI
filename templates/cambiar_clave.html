@@ -17,7 +17,7 @@
             <div class="alert alert-info">
                 Estás usando la contraseña temporal. Para continuar,
                 crea una contraseña propia. La contraseña actual es tu
-                número de identificación.
+                {% if es_docente %}nombre de usuario{% else %}número de identificación{% endif %}.
             </div>
         {% endif %}
 

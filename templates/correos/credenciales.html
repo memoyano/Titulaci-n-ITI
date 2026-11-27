@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Registro en SIGET-ITI</title>
+    <title>Acceso a SIGET-ITI</title>
 </head>
 <body style="margin:0; padding:24px; background:#f7f7f7; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
 
@@ -19,23 +19,21 @@
             <td style="padding:24px;">
 
                 <p style="margin-top:0;">
-                    Estimado/a <strong>{{ estudiante.nombres }} {{ estudiante.apellidos }}</strong>:
+                    Estimado/a <strong>{{ nombre }}</strong>:
                 </p>
 
                 <p style="line-height:1.5;">
-                    Su registro en el proceso de titulación se realizó con éxito.
-                    Con estos datos puede ingresar al sistema para seleccionar
-                    su opción de titulación:
+                    {{ introduccion }}
                 </p>
 
                 <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse; font-size:14px; margin-top:16px;">
                     <tr>
                         <td style="color:#6b7280; width:40%;">Usuario</td>
-                        <td><strong>{{ estudiante.cedula }}</strong></td>
+                        <td><strong>{{ usuario }}</strong></td>
                     </tr>
                     <tr>
                         <td style="color:#6b7280;">Contraseña temporal</td>
-                        <td>Su número de identificación</td>
+                        <td>{{ clave }}</td>
                     </tr>
                     {% if url_ingreso %}
                     <tr>
@@ -56,8 +54,8 @@
         <tr>
             <td style="padding:16px 24px; font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb;">
                 Este es un correo informativo automático del Sistema de Gestión
-                del Proceso de Titulación (SIGET-ITI). Si usted no realizó este
-                registro, comuníquese con la Unidad de Titulación. Por favor,
+                del Proceso de Titulación (SIGET-ITI). Si no esperaba este
+                mensaje, comuníquese con la Unidad de Titulación. Por favor,
                 no responda a este mensaje.
             </td>
         </tr>

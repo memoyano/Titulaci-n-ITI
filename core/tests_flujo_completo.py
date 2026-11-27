@@ -94,10 +94,19 @@ class FlujoCompletoTests(TestCase):
             "carrera": "Tecnología Superior en Desarrollo de Software",
             "disponible": "on",
         })
-        docente = User.objects.get(username=usuario)
-        docente.set_password(CLAVE)
-        docente.save()
-        return docente
+        # Primer ingreso: la contraseña es su usuario y debe cambiarla.
+        self.entrar(usuario, usuario)
+        self.assertRedirects(
+            self.client.get(reverse("mis_tutorias")), reverse("cambiar_clave")
+        )
+        self.enviar(reverse("cambiar_clave"), {
+            "old_password": usuario,
+            "new_password1": CLAVE,
+            "new_password2": CLAVE,
+        })
+        self.ver(reverse("mis_tutorias"))
+
+        return User.objects.get(username=usuario)
 
     def registrar_e_inscribir(self, cedula, nombres, modalidad):
 

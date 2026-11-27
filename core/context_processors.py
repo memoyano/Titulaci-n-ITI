@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from core import permisos
 
 
@@ -13,6 +15,8 @@ def permisos_usuario(request):
         return {}
 
     return {
+        # Lo usa static/js/sesion.js para el cierre por inactividad.
+        "sesion_segundos": settings.SESION_INACTIVIDAD_SEGUNDOS,
         "rol": permisos.obtener_rol(usuario),
         "permisos": {
             "es_estudiante": permisos.es_estudiante(usuario),

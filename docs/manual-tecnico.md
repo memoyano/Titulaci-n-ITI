@@ -19,7 +19,7 @@
 
 | Versión | Fecha | Responsable | Cambio |
 | --- | --- | --- | --- |
-| 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 (17 estados, 8 etapas); registro público del estudiante y cambio de contraseña obligatorio; etapas 5 a 8; tablas `titulacion_actagrado` y `titulacion_expediente_tribunal`; actas imprimibles; reporte de seguimiento; migraciones 0010 a 0015; 73 pruebas |
+| 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 (17 estados, 8 etapas); registro público del estudiante y cambio de contraseña obligatorio; etapas 5 a 8; tablas `titulacion_actagrado` y `titulacion_expediente_tribunal`; actas imprimibles; reporte de seguimiento; migraciones 0010 a 0016; acceso de docentes con contraseña temporal; cierre de sesión tras 10 minutos de inactividad; 98 pruebas |
 | 0.2 | 17/10/2026 | Equipo de desarrollo | Campo `nivel` y control ≥ 3; tabla `titulacion_verificacionaptitud` (checklist de aptitud); migración 0009; 35 pruebas; código en GitHub |
 | 0.1 | 17/10/2026 | Equipo de desarrollo | Primera versión: arquitectura en capas, SQL Server, 15 estados del expediente, historial y correos informativos |
 
@@ -94,24 +94,27 @@ SIGET-ITI/SIGET-ITI/
 │   ├── reportes_views.py      # Reporte de seguimiento y descarga CSV
 │   ├── tutores_views.py       # Propuesta, bandeja, asignación de tutor, expedientes del docente
 │   ├── docentes_views.py      # Gestión de docentes
-│   ├── middleware.py          # Obliga al estudiante a cambiar la contraseña temporal
+│   ├── middleware.py          # Sesión vencida → aviso; cambio obligatorio de la contraseña temporal
 │   ├── forms.py, docentes_forms.py  # Validación de entradas
 │   ├── permisos.py            # Única definición de roles y permisos
 │   ├── context_processors.py  # Rol y permisos disponibles en todas las plantillas
 │   ├── management/commands/   # crear_demo, cargar_demo
 │   ├── tests.py               # Pruebas de vistas y permisos
-│   └── tests_flujo_completo.py # Recorrido de todo el proceso por las pantallas
+│   ├── tests_flujo_completo.py # Recorrido de todo el proceso por las pantallas
+│   ├── tests_validaciones.py  # Datos incorrectos y reglas de cada etapa
+│   └── tests_sesion.py        # Cierre de sesión por inactividad
 ├── titulacion/                # Capa de negocio y datos
 │   ├── models.py              # Tablas, estados y transiciones
 │   ├── services.py            # Operaciones de negocio con transacción
 │   ├── notificaciones.py      # Correos informativos
 │   ├── admin.py               # Panel de administración
-│   ├── migrations/            # 0001 a 0015: historia del esquema
+│   ├── migrations/            # 0001 a 0016: historia del esquema
 │   └── tests.py               # Pruebas de estados, servicios y correos
 ├── templates/                 # 21 pantallas HTML + base.html
 │   ├── actas/                 # Actas imprimibles (A4)
 │   └── correos/               # Cambio de estado y credenciales (HTML y texto)
 ├── static/css/styles.css      # Estilos con los colores del ITI (vino #AD1D43, plomo #495966)
+├── static/js/sesion.js        # Aviso y cierre de sesión por inactividad
 ├── correos_enviados/          # Correos guardados en desarrollo (.log)
 └── .venv/                     # Entorno virtual de Python (no versionar)
 ```
@@ -211,6 +214,9 @@ Otros parámetros fijos en `settings.py`:
 | `LANGUAGE_CODE` / `TIME_ZONE` | `es` / `America/Guayaquil` | Fechas en hora de Ecuador; `USE_TZ = True` |
 | `EMAIL_TIMEOUT` | 15 s | Solo con SMTP; `EMAIL_USE_TLS = True` |
 | `LOGIN_URL` / `LOGIN_REDIRECT_URL` / `LOGOUT_REDIRECT_URL` | `login` / `dashboard` / `login` | Navegación de autenticación |
+| `SESION_INACTIVIDAD_SEGUNDOS` / `SESSION_COOKIE_AGE` | 600 | La sesión vence tras 10 minutos sin peticiones |
+| `SESSION_SAVE_EVERY_REQUEST` | `True` | Cada petición renueva los 10 minutos |
+| `SESSION_EXPIRE_AT_BROWSER_CLOSE` | `True` | La sesión termina al cerrar el navegador |
 
 El lanzador del panel de vista previa del editor está en `tesis ITI/.claude/launch.json` y ejecuta `runserver 8000`.
 
@@ -235,7 +241,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | `titulacion_historialexpediente` | Trazabilidad: un registro por cambio de estado | `expediente_id`, `estado_anterior`, `estado_nuevo`, `fecha`, `usuario_id`, `observacion` | Solo lectura en el admin |
 | `titulacion_correoenviado` | Constancia de cada correo informativo | `expediente_id`, `cambio_id`, `destinatarios`, `asunto`, `fecha`, `enviado`, `error` | Solo lectura en el admin |
 | `titulacion_asignaciontutor` | Propuesta y asignación oficial del tutor (PIG) | `expediente_id`, `tutor_propuesto_id`, `justificacion_propuesta`, `tutor_asignado_id`, `estado` (SIN\_PROPUESTA / PENDIENTE / ASIGNADO), `fecha_propuesta`, `fecha_asignacion`, `asignado_por_id`, `justificacion` | `expediente_id` único (una por expediente); el modelo valida sus reglas al guardar |
-| `titulacion_perfildocente` | Datos académicos y disponibilidad del docente | `usuario_id`, `carrera`, `especialidad`, `titulo_academico`, `disponible`, `fecha_registro` | `usuario_id` único |
+| `titulacion_perfildocente` | Datos académicos y disponibilidad del docente | `usuario_id`, `carrera`, `especialidad`, `titulo_academico`, `disponible`, `debe_cambiar_clave`, `fecha_registro` | `usuario_id` único |
 | `titulacion_expediente_tribunal` | Miembros del tribunal (etapa 7) | `expediente_id`, `user_id` | El primero registrado es el presidente |
 | `titulacion_actagrado` | Acta de grado (etapa 8) | `expediente_id`, `nota_malla`, `nota_trabajo`, `nota_defensa`, `nota_grado`, `registrada_por_id`, `fecha` | `expediente_id` único; `nota_grado` = promedio de las tres notas |
 
@@ -249,7 +255,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | `django_session` | Sesiones activas |
 | `django_admin_log` | Acciones hechas desde el panel de administración |
 | `django_content_type` | Catálogo interno de modelos |
-| `django_migrations` | Migraciones aplicadas (0001 a 0015 en `titulacion`) |
+| `django_migrations` | Migraciones aplicadas (0001 a 0016 en `titulacion`) |
 
 ### Migraciones de la aplicación
 
@@ -267,6 +273,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | 0013 | Datos: carrera de los estudiantes con el nombre oficial del ITI |
 | 0014 | Nivel limitado de 1 a 4 |
 | 0015 | Datos: carrera de los docentes con el nombre oficial del ITI |
+| 0016 | Campo `debe_cambiar_clave` del docente; los docentes que no tenían contraseña reciben su usuario como contraseña temporal |
 
 > **ADVERTENCIA:** Las migraciones de datos 0005 y 0007 no tienen reversa (`noop`). Para volver atrás hay que restaurar un respaldo.
 
@@ -307,7 +314,7 @@ erDiagram
 
 ## 12. APIs y rutas HTTP
 
-SIGET-ITI no expone una API REST ni JSON: sus 30 rutas devuelven páginas HTML (y una descarga CSV) y se definen en `config/urls.py`. Todas, salvo `/login/` y `/registro/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
+SIGET-ITI no expone una API REST ni JSON: sus 32 rutas devuelven páginas HTML (y una descarga CSV) y se definen en `config/urls.py`. Todas, salvo `/login/` y `/registro/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
 
 **Autenticación común:** cookie de sesión de Django (`sessionid`), guardada en la tabla `django_session`. **Headers:** los del navegador; no se usan headers propios.
 
@@ -319,6 +326,8 @@ SIGET-ITI no expone una API REST ni JSON: sus 30 rutas devuelven páginas HTML (
 | POST | `/logout/` | `logout` | `LogoutView` de Django | Con sesión | — |
 | GET, POST | `/registro/` | `registro_estudiante` | `cuentas_views.registro_estudiante` | Público (con convocatoria vigente) | `tipo_identificacion`, `cedula`, `nombres`, `apellidos`, `correo`, `correo_institucional`, `celular`, `carrera`, `nivel` |
 | GET, POST | `/cambiar-clave/` | `cambiar_clave` | `cuentas_views.cambiar_clave` | Con sesión | `old_password`, `new_password1`, `new_password2` |
+| GET | `/sesion/mantener/` | `mantener_sesion` | `cuentas_views.mantener_sesion` | Con sesión | — (responde 204; renueva la sesión mientras el usuario trabaja) |
+| GET | `/sesion/expirada/` | `sesion_expirada` | `cuentas_views.sesion_expirada` | Público | — (cierra la sesión y lleva a `/login/?expirada=1`) |
 | GET, POST | `/admin/` | — | Admin de Django | Personal staff / superusuario | — |
 | GET | `/` | `dashboard` | `views.dashboard` | Con sesión | — |
 | GET | `/estudiantes/` | `estudiantes` | `views.lista_estudiantes` | Coordinador, Titulación, Secretaría | — |
@@ -369,10 +378,10 @@ La única integración externa es el correo saliente; no hay conexión con siste
 | Aspecto | Correo informativo |
 | --- | --- |
 | Sistema | Servidor SMTP (por definir; por ejemplo, la cuenta institucional) |
-| Objetivo | Avisar al estudiante cada cambio de estado; enviar las credenciales al registrarse; avisar a Titulación cuando el tutor aprueba el proyecto |
+| Objetivo | Avisar al estudiante cada cambio de estado; enviar el usuario al estudiante que se registra y al docente que registra Titulación; avisar a Titulación cuando el tutor aprueba el proyecto |
 | Método | SMTP con TLS, puerto 587 por defecto (`EmailMultiAlternatives` de Django: HTML + texto) |
 | Autenticación | Usuario y clave SMTP por variables de entorno |
-| Datos enviados | Nombre del estudiante, convocatoria, opción, estado, fecha, observación, tema, tutor o asesor, fecha límite, fecha de defensa, tribunal y notas según la etapa. El correo de credenciales indica el usuario y que la contraseña temporal es el número de identificación, sin escribirla |
+| Datos enviados | Nombre del estudiante, convocatoria, opción, estado, fecha, observación, tema, tutor o asesor, fecha límite, fecha de defensa, tribunal y notas según la etapa. El correo de acceso indica el usuario y cuál es la contraseña temporal (identificación o nombre de usuario), sin escribirla |
 | Datos recibidos | Ninguno |
 | Frecuencia | Uno por cambio de estado |
 | Timeout | 15 s |
@@ -405,7 +414,7 @@ Toda operación que cambia datos pasa por `titulacion/services.py`. Las funcione
 | --- | --- | --- |
 | `crear_convocatoria`, `alternar_convocatoria` | Crea cerrada; abre o cierra | `convocatoria` |
 | `registrar_estudiante` | Exige convocatoria vigente, valida la cédula (módulo 10), crea el usuario (usuario = clave temporal = identificación), grupo ESTUDIANTE y perfil con `debe_cambiar_clave`; envía las credenciales | `auth_user`, `auth_user_groups`, `estudiante` |
-| `cambiar_clave_temporal` | Quita la marca de cambio obligatorio | `estudiante` |
+| `perfil_con_clave_temporal`, `cambiar_clave_temporal` | Detectan y quitan la marca de cambio obligatorio del estudiante o del docente | `estudiante`, `perfildocente` |
 | `inscribir_estudiante` | Exige nivel ≥ 3, revalida la convocatoria, crea el expediente en OPCION\_SELECCIONADA, historial y correo | `expediente`, `historialexpediente`, `correoenviado` |
 | `cambiar_estado` | Único punto de cambio de estado: valida, guarda historial, programa el correo | `expediente`, `historialexpediente`, `correoenviado` |
 | `registrar_resultado_plan` | Etapa 3: tema + PLAN\_APROBADO / PLAN\_NEGADO | `expediente`, `historialexpediente`, `correoenviado` |
@@ -417,7 +426,7 @@ Toda operación que cambia datos pasa por `titulacion/services.py`. Las funcione
 | `registrar_nota_tutor`, `asignar_lectores`, `registrar_nota_lector` | Etapa 6 del PIG: nota del tutor dentro del plazo; dos lectores distintos entre sí y del tutor; cambia de estado cuando están las dos notas | `expediente`, `historialexpediente`, `correoenviado` |
 | `registrar_tribunal` | Etapa 7: miembros sin repetir y fecha de defensa no pasada | `expediente`, `expediente_tribunal`, `historialexpediente`, `correoenviado` |
 | `registrar_acta_grado` | Etapa 8: calcula la nota de grado y pasa a GRADUADO | `actagrado`, `expediente`, `historialexpediente`, `correoenviado` |
-| `registrar_docente`, `actualizar_docente` | Crea el usuario sin contraseña, grupo TUTOR y perfil; o lo actualiza | `auth_user`, `auth_user_groups`, `perfildocente` |
+| `registrar_docente`, `actualizar_docente` | Crea el usuario con su nombre de usuario como contraseña temporal, grupo TUTOR, perfil con `debe_cambiar_clave` y envía el correo de acceso; o lo actualiza | `auth_user`, `auth_user_groups`, `perfildocente` |
 
 ## 15. Docker / Contenedores
 
@@ -458,7 +467,11 @@ La seguridad se apoya en los mecanismos estándar de Django y en un control de r
 - **Autenticación:** usuario y contraseña (`LoginView` de Django). Las contraseñas se guardan con hash; se aplican los cuatro validadores de contraseña de Django (similitud con el usuario, longitud mínima, contraseñas comunes, solo numéricas).
 - **Autorización:** cada vista verifica el rol en el servidor con funciones de `core/permisos.py` y responde 403 si no corresponde. Los roles son grupos de Django: ESTUDIANTE, COORDINADOR, TITULACION, TUTOR, LECTOR, SECRETARIA. El menú usa los mismos permisos (`core/context_processors.py`), pero ocultar un menú no es la protección: la vista siempre valida.
 - **Acceso a datos propios:** un estudiante solo ve sus expedientes; los filtros se aplican en la consulta.
-- **Sesiones:** sesión en base de datos con la configuración por defecto de Django; el cierre de sesión es por POST.
+- **Sesiones:** sesión en base de datos; el cierre de sesión es por POST.
+- **Cierre por inactividad (10 minutos):**
+  - En el servidor, la sesión vence a los 600 s sin peticiones (`SESSION_COOKIE_AGE`) y cada petición la renueva (`SESSION_SAVE_EVERY_REQUEST`).
+  - En el navegador, `static/js/sesion.js` (incluido por `templates/sesion_inactividad.html` en `base.html` y en las actas) cuenta el tiempo desde la última renovación, compartido entre pestañas con `localStorage`. Mientras el usuario hace clic, escribe o se desplaza, llama a `/sesion/mantener/` como máximo una vez por minuto. Si ya pasaron los 10 minutos, el siguiente clic o tecla se bloquea, muestra «El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.» y lleva a `/sesion/expirada/`, que cierra la sesión.
+  - Si la petición llega con la cookie de una sesión vencida (por ejemplo, sin JavaScript), `SesionExpiradaMiddleware` lleva a `/login/?expirada=1`, donde se muestra el mismo aviso.
 - **CSRF:** todos los formularios POST llevan token; el middleware `CsrfViewMiddleware` está activo, igual que `XFrameOptionsMiddleware` (clickjacking).
 - **Validación de entradas:** formularios de Django; filtros GET validados contra listas cerradas; consultas solo por ORM (sin SQL armado a mano).
 - **Integridad:** transacciones y bloqueo de filas en las operaciones de negocio; claves únicas en BD; `PROTECT` en las claves foráneas.
@@ -517,7 +530,7 @@ sqlcmd -S "localhost\SQLEXPRESS" -E -Q "ALTER DATABASE siget_iti SET SINGLE_USER
 | Estadísticas e índices | Mensual | `EXEC sp_updatestats;` en `siget_iti` |
 | Espacio en disco | Mensual | Tamaño de la base (límite de 10 GB en Express) y carpeta `Backup` |
 | Dependencias | Trimestral | Revisar actualizaciones de seguridad de Django 5.2 y `mssql-django` |
-| Pruebas | En cada cambio | `manage.py test` (73 pruebas) |
+| Pruebas | En cada cambio | `manage.py test` (98 pruebas) |
 
 ### Mantenimiento correctivo
 
@@ -537,7 +550,7 @@ sqlcmd -S "localhost\SQLEXPRESS" -E -Q "ALTER DATABASE siget_iti SET SINGLE_USER
 | Error 400 Bad Request | Toda página responde 400 | Dominio no incluido en `ALLOWED_HOSTS` | Revisar la URL usada | Agregar el dominio a `ALLOWED_HOSTS` | Desarrollo |
 | Páginas sin estilo | Sin colores ni formato | Sin acceso al CDN, o estáticos no servidos | Consola del navegador | Restaurar acceso; en producción configurar estáticos | Infraestructura |
 | Usuario recibe 403 | «Acceso prohibido» | Rol faltante o incorrecto | Grupos del usuario en `/admin/` | Asignar el grupo correcto | — |
-| Docente no puede entrar | Login rechazado | Creado sin contraseña | `/admin/` → usuario | Asignar contraseña desde el admin | — |
+| Docente no puede entrar | Login rechazado | Ya cambió la contraseña temporal y la olvidó | `/admin/` → usuario | Asignar una nueva contraseña desde el admin | — |
 | Correos no llegan | «No enviado» en el historial | SMTP mal configurado o caído | Consulta de la sección 16 | Corregir variables `SIGET_EMAIL_*` | Infraestructura |
 | Correos no salen y no hay error | Archivos en `correos_enviados/` | `SIGET_EMAIL_SERVIDOR` vacío | Variable de entorno | Configurar SMTP | — |
 | No aparece el formulario de registro | «No hay una convocatoria de titulación abierta» | Ninguna convocatoria abierta con hoy dentro del período | Convocatorias | Abrir la convocatoria | — |
@@ -610,7 +623,7 @@ Se ejecuta rollback cuando, tras un despliegue, el smoke test falla o aparecen e
 
 ## 25. QA y pruebas
 
-El proyecto tiene 73 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API) ni de rendimiento. Además, la versión 1.0 se verificó abriendo 3 412 páginas con 10 usuarios de distintos roles sobre los datos de desarrollo, sin errores 500.
+El proyecto tiene 98 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API) ni de rendimiento. Además, la versión 1.0 se verificó abriendo 12 915 páginas con los 36 usuarios de los datos de desarrollo, sin errores 500, y se probaron en el navegador el primer ingreso del docente y el cierre por inactividad (clic, tecla, uso antes de los 10 minutos y sesión vencida en el servidor).
 
 ```bash
 .venv/Scripts/python.exe manage.py test
@@ -627,6 +640,9 @@ El proyecto tiene 73 pruebas automatizadas de Django que se ejecutan contra una 
 | `core/tests.py` | `PermisosTests`, `PrepararDemoTests` | Matriz de acceso por rol, menú, reinicio de la demo |
 | `core/tests.py` | `RegistroEstudianteTests` | Registro, cédula inválida, sin convocatoria, cambio de contraseña obligatorio |
 | `core/tests.py` | `ActasYReporteTests`, `CarreraDocenteTests` | Actas, acceso a actas ajenas, reporte, CSV, carrera del docente |
+| `core/tests.py` | `AccesoDocenteTests` | Correo de acceso del docente y cambio de contraseña obligatorio |
+| `core/tests_validaciones.py` | 4 grupos | Datos incorrectos en formularios, reglas de fechas, lectores y acta, cambio de clave, acciones de otro rol |
+| `core/tests_sesion.py` | `CierrePorInactividadTests` | 10 minutos, renovación, aviso, cierre de sesión y nuevo ingreso |
 | `core/tests_flujo_completo.py` | `FlujoCompletoTests` | Todo el proceso por las pantallas, de la convocatoria al acta de grado, para PIG y Complexivo, incluidos los correos |
 
 ### Checklist posterior al despliegue
@@ -662,7 +678,7 @@ El proyecto tiene 73 pruebas automatizadas de Django que se ejecutan contra una 
 - Solo se registra la nota final de cada rúbrica; las rúbricas no se cargan en el sistema.
 - El perfil del estudiante duplica nombres y correo que ya están en `auth_user`. Los estudiantes migrados quedaron con nivel 3 por defecto.
 - La verificación de aptitud y las demás decisiones no se pueden corregir desde la interfaz.
-- Docentes creados sin contraseña y sin flujo de activación; no hay recuperación de contraseña. Los estudiantes sí reciben acceso al registrarse.
+- No hay recuperación de contraseña desde la pantalla de inicio: el Administrador asigna una nueva.
 - No hay reenvío de correos fallidos.
 - El panel de control muestra cifras globales a todos los roles.
 - Dos expedientes demo (#1 y #7) están en «En desarrollo con tutor» sin tutor asignado, heredado de los datos de prueba.
@@ -703,7 +719,7 @@ El proyecto tiene 73 pruebas automatizadas de Django que se ejecutan contra una 
 | 1 | Archivos con datos sensibles | Eliminar o mover fuera de OneDrive `datos_sqlite.json` y los `db.sqlite3*` | Elimina exposición de hashes | Perder el respaldo SQLite (ya existe el `.bak`) |
 | 2 | Configuración insegura | Leer `SECRET_KEY`, `DEBUG` y `ALLOWED_HOSTS` de variables de entorno | Apto para desplegar | Ninguno |
 | 3 | Sin respaldos | Tarea programada diaria con `sqlcmd` y copia fuera del equipo | Recuperación ante pérdida | Espacio en disco |
-| 4 | Docentes sin acceso | Flujo de activación / restablecimiento de contraseña por correo | Docentes operativos | Requiere SMTP |
+| 4 | Contraseña olvidada | Restablecimiento de contraseña por correo | Menos trabajo para el Administrador | Requiere SMTP |
 | 5 | Correos sin reenvío | Acción de reenvío para registros con `enviado = 0` | Cumple el requisito obligatorio de correos | Duplicados si se reenvía dos veces |
 | 6 | Logs solo en consola | Configurar `LOGGING` a archivo con rotación | Diagnóstico posterior | Ninguno |
 | 7 | Despliegue | Definir servidor (p. ej. Azure, mencionado por la docente), servidor de aplicación y estáticos | Sistema accesible para el ITI | Costo del crédito Azure |

@@ -50,6 +50,12 @@
             Sistema de Gestión del Proceso de Titulación
         </p>
 
+        {% if request.GET.expirada %}
+        <div class="alert alert-warning" role="alert">
+            El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.
+        </div>
+        {% endif %}
+
         {% for mensaje in messages %}
         <div class="alert alert-success">
             {{ mensaje }}

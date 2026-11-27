@@ -853,6 +853,9 @@ class PerfilDocente(models.Model):
         verbose_name="Disponible para nuevas tutorías",
     )
 
+    # Su primera contraseña es su usuario: debe cambiarla al ingresar.
+    debe_cambiar_clave = models.BooleanField(default=False)
+
     fecha_registro = models.DateTimeField(
         auto_now_add=True,
     )

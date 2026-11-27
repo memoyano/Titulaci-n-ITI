@@ -27,7 +27,12 @@ from core.tutores_views import (
 
 from core.actas_views import acta_grado, acta_seleccion
 from core.reportes_views import reporte_seguimiento
-from core.cuentas_views import cambiar_clave, registro_estudiante
+from core.cuentas_views import (
+    cambiar_clave,
+    mantener_sesion,
+    registro_estudiante,
+    sesion_expirada,
+)
 from core.etapas_views import registrar_etapa
 
 from core.docentes_views import (
@@ -73,6 +78,19 @@ urlpatterns = [
         "cambiar-clave/",
         cambiar_clave,
         name="cambiar_clave",
+    ),
+
+    # Cierre de sesión por inactividad (10 minutos)
+    path(
+        "sesion/mantener/",
+        mantener_sesion,
+        name="mantener_sesion",
+    ),
+
+    path(
+        "sesion/expirada/",
+        sesion_expirada,
+        name="sesion_expirada",
     ),
 
     path("", dashboard, name="dashboard"),
