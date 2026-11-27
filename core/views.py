@@ -14,7 +14,7 @@ from core.forms import (
 )
 from core.permisos import (
     es_estudiante,
-    participa_en,
+    puede_ver_expediente,
     puede_consultar_convocatorias,
     puede_consultar_estudiantes,
     puede_consultar_expedientes,
@@ -505,18 +505,7 @@ def detalle_expediente(request, expediente_id):
         pk=expediente_id
     )
 
-    if es_estudiante(request.user):
-
-        if expediente.estudiante.usuario_id != request.user.id:
-            raise PermissionDenied(
-                "No puedes consultar expedientes de otros estudiantes."
-            )
-
-    elif not (
-        puede_consultar_expedientes(request.user)
-        or participa_en(request.user, expediente)
-    ):
-
+    if not puede_ver_expediente(request.user, expediente):
         raise PermissionDenied(
             "No tienes permisos para consultar este expediente."
         )

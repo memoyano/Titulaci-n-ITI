@@ -1,0 +1,102 @@
+{% extends "actas/base_acta.html" %}
+
+{% block contenido %}
+
+<h1>Acta de grado</h1>
+
+<p>
+    En la ciudad de Quito, el {{ expediente.fecha_defensa|date:"j \d\e F \d\e Y" }},
+    se reúne el tribunal designado por la Unidad de Titulación para la
+    defensa del trabajo de titulación de
+    <strong>{{ estudiante.nombres }} {{ estudiante.apellidos }}</strong>,
+    con {{ estudiante.get_tipo_identificacion_display|lower }} N.º
+    <strong>{{ estudiante.cedula }}</strong>, estudiante de la carrera
+    <strong>{{ estudiante.carrera }}</strong>, quien optó por el
+    <strong>{{ expediente.get_modalidad_display }}</strong>.
+</p>
+
+<h2>Datos del trabajo de titulación</h2>
+
+<table class="datos">
+    <tr>
+        <th>Tema</th>
+        <td>{{ expediente.tema|default:"—" }}</td>
+    </tr>
+    {% if expediente.modalidad == "PIG" and tutor %}
+    <tr>
+        <th>Docente tutor</th>
+        <td>{{ tutor.get_full_name|default:tutor.username }}</td>
+    </tr>
+    {% endif %}
+    {% if expediente.asesor %}
+    <tr>
+        <th>Asesor del componente práctico</th>
+        <td>{{ expediente.asesor.get_full_name|default:expediente.asesor.username }}</td>
+    </tr>
+    {% endif %}
+    <tr>
+        <th>Fecha de defensa</th>
+        <td>{{ expediente.fecha_defensa|date:"d/m/Y" }}</td>
+    </tr>
+</table>
+
+<h2>Calificaciones</h2>
+
+<table class="datos">
+    <tr>
+        <td>Promedio de la malla curricular</td>
+        <td class="numero">{{ acta.nota_malla }}</td>
+    </tr>
+    <tr>
+        <td>
+            {% if expediente.modalidad == "COMPLEXIVO" %}
+                Componente teórico (examen)
+            {% else %}
+                Proyecto integrador (nota del tutor)
+            {% endif %}
+        </td>
+        <td class="numero">{{ acta.nota_trabajo }}</td>
+    </tr>
+    <tr>
+        <td>
+            {% if expediente.modalidad == "COMPLEXIVO" %}
+                Componente práctico (defensa)
+            {% else %}
+                Defensa
+            {% endif %}
+        </td>
+        <td class="numero">{{ acta.nota_defensa }}</td>
+    </tr>
+    <tr class="total">
+        <td>Nota de grado (promedio)</td>
+        <td class="numero">{{ acta.nota_grado }}</td>
+    </tr>
+</table>
+
+<p style="margin-top: 24px;">
+    Con la nota de grado de <strong>{{ acta.nota_grado }}</strong>
+    sobre 10, el tribunal declara concluido el proceso de titulación.
+</p>
+
+<div class="firmas">
+    {% for miembro in tribunal %}
+        <div class="firma">
+            {{ miembro.get_full_name|default:miembro.username }}
+            <small>{% if forloop.first %}Presidente del tribunal{% else %}Miembro del tribunal{% endif %}</small>
+        </div>
+    {% endfor %}
+    <div class="firma">
+        {{ estudiante.nombres }} {{ estudiante.apellidos }}
+        <small>Graduado/a</small>
+    </div>
+    <div class="firma">
+        {% if acta.registrada_por %}
+            {{ acta.registrada_por.get_full_name|default:acta.registrada_por.username }}
+        {% else %}
+            &nbsp;
+        {% endif %}
+        <small>Secretaría de carrera</small>
+    </div>
+</div>
+
+{% endblock %}

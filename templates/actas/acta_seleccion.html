@@ -1,0 +1,92 @@
+{% extends "actas/base_acta.html" %}
+
+{% block contenido %}
+
+<h1>Acta de selección de la opción de titulación</h1>
+
+<p>
+    En la ciudad de Quito, el {{ fecha_seleccion|date:"j \d\e F \d\e Y" }},
+    {{ estudiante.get_tipo_identificacion_display|lower }} N.º
+    <strong>{{ estudiante.cedula }}</strong>,
+    <strong>{{ estudiante.nombres }} {{ estudiante.apellidos }}</strong>,
+    estudiante de la carrera <strong>{{ estudiante.carrera }}</strong>,
+    matriculado en el nivel {{ estudiante.nivel }}, declara que, dentro de
+    la convocatoria <strong>{{ expediente.convocatoria.nombre }}</strong>,
+    selecciona como opción de titulación:
+</p>
+
+<p style="text-align: center; font-size: 18px; margin: 24px 0;">
+    <strong>{{ expediente.get_modalidad_display|upper }}</strong>
+</p>
+
+<h2>Datos del estudiante</h2>
+
+<table class="datos">
+    <tr>
+        <th>Nombres y apellidos</th>
+        <td>{{ estudiante.nombres }} {{ estudiante.apellidos }}</td>
+    </tr>
+    <tr>
+        <th>{{ estudiante.get_tipo_identificacion_display }}</th>
+        <td>{{ estudiante.cedula }}</td>
+    </tr>
+    <tr>
+        <th>Carrera</th>
+        <td>{{ estudiante.carrera }}</td>
+    </tr>
+    <tr>
+        <th>Nivel</th>
+        <td>{{ estudiante.nivel }}</td>
+    </tr>
+    <tr>
+        <th>Correo personal</th>
+        <td>{{ estudiante.correo }}</td>
+    </tr>
+    {% if estudiante.correo_institucional %}
+    <tr>
+        <th>Correo institucional</th>
+        <td>{{ estudiante.correo_institucional }}</td>
+    </tr>
+    {% endif %}
+    {% if estudiante.celular %}
+    <tr>
+        <th>Celular</th>
+        <td>{{ estudiante.celular }}</td>
+    </tr>
+    {% endif %}
+    <tr>
+        <th>Convocatoria</th>
+        <td>
+            {{ expediente.convocatoria.nombre }}
+            ({{ expediente.convocatoria.fecha_inicio|date:"d/m/Y" }}
+            al {{ expediente.convocatoria.fecha_fin|date:"d/m/Y" }})
+        </td>
+    </tr>
+    <tr>
+        <th>Opción de titulación</th>
+        <td>{{ expediente.get_modalidad_display }}</td>
+    </tr>
+    <tr>
+        <th>Fecha de selección</th>
+        <td>{{ fecha_seleccion|date:"d/m/Y H:i" }}</td>
+    </tr>
+</table>
+
+<p style="margin-top: 24px;">
+    El estudiante declara conocer que el proceso continúa con el registro
+    del tema de titulación por parte del Coordinador de carrera y con la
+    declaración de idoneidad por parte de la Unidad de Titulación.
+</p>
+
+<div class="firmas">
+    <div class="firma">
+        {{ estudiante.nombres }} {{ estudiante.apellidos }}
+        <small>Estudiante</small>
+    </div>
+    <div class="firma">
+        &nbsp;
+        <small>Coordinador de carrera</small>
+    </div>
+</div>
+
+{% endblock %}

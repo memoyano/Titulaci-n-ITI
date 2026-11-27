@@ -2,6 +2,8 @@
 from django import forms
 from django.contrib.auth.models import User
 
+from titulacion.models import CARRERAS
+
 
 class DocenteForm(forms.Form):
 
@@ -38,13 +40,13 @@ class DocenteForm(forms.Form):
         }),
     )
 
-    carrera = forms.CharField(
-        max_length=150,
+    # Misma lista de carreras que el registro del estudiante.
+    carrera = forms.ChoiceField(
         required=False,
         label="Carrera",
-        widget=forms.TextInput(attrs={
-            "class": "form-control",
-            "placeholder": "Ej. Desarrollo de Software",
+        choices=[("", "Sin carrera asignada")] + CARRERAS,
+        widget=forms.Select(attrs={
+            "class": "form-select",
         }),
     )
 
@@ -82,6 +84,17 @@ class DocenteForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         self.usuario_actual = usuario_actual
+
+        # Un docente registrado antes de la lista puede tener otra
+        # carrera: se conserva como opción para no perderla al editar.
+        perfil = getattr(usuario_actual, "perfil_docente", None)
+        carrera_actual = perfil.carrera if perfil else None
+        opciones = self.fields["carrera"].choices
+
+        if carrera_actual and carrera_actual not in dict(opciones):
+            self.fields["carrera"].choices = opciones + [
+                (carrera_actual, carrera_actual)
+            ]
 
         if usuario_actual is not None:
 

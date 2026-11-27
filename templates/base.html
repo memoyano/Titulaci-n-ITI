@@ -160,25 +160,18 @@
             {% endif %}
 
 
-            <!-- MÓDULOS PENDIENTES -->
+            <!-- REPORTES -->
 
-            <a
-                href="#"
-                class="disabled-link"
-                aria-disabled="true"
-                tabindex="-1"
-            >
-                Evaluaciones
-            </a>
+            {% if permisos.consultar_expedientes %}
 
-            <a
-                href="#"
-                class="disabled-link"
-                aria-disabled="true"
-                tabindex="-1"
-            >
-                Reportes
-            </a>
+                <a
+                    href="{% url 'reporte_seguimiento' %}"
+                    class="{% if request.resolver_match.url_name == 'reporte_seguimiento' %}active{% endif %}"
+                >
+                    Reportes
+                </a>
+
+            {% endif %}
 
             <a
                 href="{% url 'cambiar_clave' %}"
