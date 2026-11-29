@@ -1,0 +1,15 @@
+{% load static %}
+{% comment %}
+    Cierre de sesión por inactividad. Se incluye al final del <body>
+    de las páginas con sesión iniciada.
+{% endcomment %}
+{% if user.is_authenticated and sesion_segundos %}
+    <div
+        id="sesion-inactividad"
+        hidden
+        data-sesion-segundos="{{ sesion_segundos }}"
+        data-sesion-mantener="{% url 'mantener_sesion' %}"
+        data-sesion-expirada="{% url 'sesion_expirada' %}"
+    ></div>
+    <script src="{% static 'js/sesion.js' %}"></script>
+{% endif %}

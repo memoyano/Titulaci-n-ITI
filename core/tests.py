@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from titulacion import services
 from titulacion.models import (
+    ActaGrado,
     AsignacionTutor,
     Convocatoria,
     Estudiante,
@@ -690,3 +691,236 @@ class RegistroEstudianteTests(TestCase):
         self.assertFalse(services.cedula_valida("1710034066"))
         self.assertFalse(services.cedula_valida("9910034065"))
         self.assertFalse(services.cedula_valida("17100340"))
+
+
+class ActasYReporteTests(TestCase):
+    """Actas imprimibles y reporte de seguimiento."""
+
+    def setUp(self):
+
+        self.unidad = User.objects.create(username="unidad")
+        self.unidad.groups.add(Group.objects.create(name="TITULACION"))
+
+        self.alumno = User.objects.create(username="alumno")
+        self.alumno.groups.add(Group.objects.create(name="ESTUDIANTE"))
+
+        self.estudiante = Estudiante.objects.create(
+            usuario=self.alumno,
+            cedula="1710034065",
+            nombres="Ana",
+            apellidos="Morales",
+            carrera="Tecnología Superior en Desarrollo de Software",
+            nivel=4,
+            correo="ana@demo.local",
+        )
+
+        self.convocatoria = Convocatoria.objects.create(
+            nombre="Convocatoria de prueba",
+            fecha_inicio=date(2026, 1, 1),
+            fecha_fin=date(2026, 12, 31),
+        )
+
+        self.expediente = Expediente.objects.create(
+            estudiante=self.estudiante,
+            convocatoria=self.convocatoria,
+            modalidad="PIG",
+            estado="OPCION_SELECCIONADA",
+        )
+
+    def test_estudiante_imprime_su_acta_de_seleccion(self):
+
+        self.client.force_login(self.alumno)
+
+        respuesta = self.client.get(
+            reverse("acta_seleccion", args=[self.expediente.id])
+        )
+
+        self.assertContains(respuesta, "Acta de selección de la opción de titulación")
+        self.assertContains(respuesta, "PROYECTO INTEGRADOR DE GRADO")
+        self.assertContains(respuesta, "1710034065")
+
+    def test_otro_estudiante_no_ve_el_acta(self):
+
+        otro = User.objects.create(username="otro")
+        otro.groups.add(Group.objects.get(name="ESTUDIANTE"))
+        self.client.force_login(otro)
+
+        respuesta = self.client.get(
+            reverse("acta_seleccion", args=[self.expediente.id])
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_acta_de_grado_solo_existe_cuando_se_registro(self):
+
+        self.client.force_login(self.unidad)
+        url = reverse("acta_grado", args=[self.expediente.id])
+
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+        presidente = User.objects.create(username="presidente", first_name="Rosa", last_name="Paz")
+        vocal = User.objects.create(username="vocal", first_name="Luis", last_name="Ayala")
+        self.expediente.tribunal.add(presidente)
+        self.expediente.tribunal.add(vocal)
+        self.expediente.estado = "GRADUADO"
+        self.expediente.fecha_defensa = date(2026, 12, 10)
+        self.expediente.save()
+
+        ActaGrado.objects.create(
+            expediente=self.expediente,
+            nota_malla=Decimal("9"),
+            nota_trabajo=Decimal("8"),
+            nota_defensa=Decimal("10"),
+            nota_grado=Decimal("9.00"),
+        )
+
+        respuesta = self.client.get(url)
+
+        self.assertContains(respuesta, "9,00")
+        # El primero que se registró en el tribunal es el presidente.
+        texto = respuesta.content.decode()
+        self.assertLess(texto.index("Rosa Paz"), texto.index("Luis Ayala"))
+
+    def test_reporte_cuenta_por_etapa_y_marca_plazos_vencidos(self):
+
+        self.expediente.estado = "EN_DESARROLLO"
+        self.expediente.fecha_limite = timezone.localdate() - timedelta(days=1)
+        self.expediente.save()
+
+        self.client.force_login(self.unidad)
+
+        respuesta = self.client.get(reverse("reporte_seguimiento"))
+
+        self.assertEqual(respuesta.context["total"], 1)
+        self.assertEqual(respuesta.context["vencidos"], 1)
+        etapa_5 = next(e for e in respuesta.context["por_etapa"] if e["numero"] == 5)
+        self.assertEqual(etapa_5["total"], 1)
+
+        filtrado = self.client.get(
+            reverse("reporte_seguimiento"), {"modalidad": "COMPLEXIVO"}
+        )
+        self.assertEqual(filtrado.context["total"], 0)
+
+    def test_reporte_se_descarga_para_excel(self):
+
+        self.client.force_login(self.unidad)
+
+        respuesta = self.client.get(
+            reverse("reporte_seguimiento"), {"formato": "csv"}
+        )
+
+        contenido = respuesta.content.decode("utf-8")
+        self.assertTrue(contenido.startswith("﻿Expediente;"))
+        self.assertIn("Morales Ana", contenido)
+
+    def test_estudiante_no_ve_el_reporte(self):
+
+        self.client.force_login(self.alumno)
+
+        self.assertEqual(
+            self.client.get(reverse("reporte_seguimiento")).status_code, 403
+        )
+
+
+class CarreraDocenteTests(TestCase):
+
+    def test_carrera_del_docente_se_elige_de_la_lista(self):
+
+        from core.docentes_forms import DocenteForm
+
+        datos = {
+            "username": "docente1",
+            "first_name": "Rosa",
+            "last_name": "Paz",
+            "email": "rosa@demo.local",
+            "carrera": "Filosofía",
+        }
+
+        self.assertFalse(DocenteForm(datos).is_valid())
+
+        datos["carrera"] = "Tecnología Superior en Desarrollo de Software"
+        self.assertTrue(DocenteForm(datos).is_valid())
+
+    def test_docente_con_carrera_anterior_se_puede_editar(self):
+
+        from core.docentes_forms import DocenteForm
+
+        usuario = User.objects.create(username="antiguo", email="a@demo.local")
+        PerfilDocente.objects.create(usuario=usuario, carrera="Filosofia")
+
+        formulario = DocenteForm(
+            {
+                "username": "antiguo",
+                "first_name": "Ana",
+                "last_name": "Vera",
+                "email": "a@demo.local",
+                "carrera": "Filosofia",
+            },
+            usuario_actual=usuario,
+        )
+
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+
+
+class AccesoDocenteTests(TestCase):
+    """El docente creado desde Gestión de docentes puede ingresar:
+    su primera contraseña es su usuario y debe cambiarla."""
+
+    def setUp(self):
+
+        self.unidad = User.objects.create_user("unidad", password="Clave2026!")
+        self.unidad.groups.add(Group.objects.create(name="TITULACION"))
+
+    def registrar(self):
+
+        self.client.force_login(self.unidad)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta = self.client.post(reverse("crear_docente"), {
+                "username": "rpaz",
+                "first_name": "Rosa",
+                "last_name": "Paz",
+                "email": "rosa@demo.local",
+                "carrera": "",
+                "disponible": "on",
+            })
+
+        self.assertRedirects(respuesta, reverse("docentes"))
+        self.client.logout()
+
+    def test_recibe_su_usuario_por_correo_sin_la_contrasena(self):
+
+        self.registrar()
+
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["rosa@demo.local"])
+        self.assertIn("Usuario: rpaz", correo.body)
+        self.assertIn("su nombre de usuario", correo.body)
+
+    def test_debe_cambiar_la_contrasena_en_el_primer_ingreso(self):
+
+        self.registrar()
+
+        self.assertTrue(
+            self.client.login(username="rpaz", password="rpaz")
+        )
+        self.assertRedirects(
+            self.client.get(reverse("mis_tutorias")), reverse("cambiar_clave")
+        )
+        self.assertContains(
+            self.client.get(reverse("cambiar_clave")), "nombre de usuario"
+        )
+
+        self.client.post(reverse("cambiar_clave"), {
+            "old_password": "rpaz",
+            "new_password1": "OtraClave2026!",
+            "new_password2": "OtraClave2026!",
+        })
+
+        self.assertEqual(
+            self.client.get(reverse("mis_tutorias")).status_code, 200
+        )
+        self.assertFalse(
+            PerfilDocente.objects.get(usuario__username="rpaz").debe_cambiar_clave
+        )

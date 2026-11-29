@@ -25,7 +25,14 @@ from core.tutores_views import (
     mis_tutorias,
 )
 
-from core.cuentas_views import cambiar_clave, registro_estudiante
+from core.actas_views import acta_grado, acta_seleccion
+from core.reportes_views import reporte_seguimiento
+from core.cuentas_views import (
+    cambiar_clave,
+    mantener_sesion,
+    registro_estudiante,
+    sesion_expirada,
+)
 from core.etapas_views import registrar_etapa
 
 from core.docentes_views import (
@@ -71,6 +78,19 @@ urlpatterns = [
         "cambiar-clave/",
         cambiar_clave,
         name="cambiar_clave",
+    ),
+
+    # Cierre de sesión por inactividad (10 minutos)
+    path(
+        "sesion/mantener/",
+        mantener_sesion,
+        name="mantener_sesion",
+    ),
+
+    path(
+        "sesion/expirada/",
+        sesion_expirada,
+        name="sesion_expirada",
     ),
 
     path("", dashboard, name="dashboard"),
@@ -147,6 +167,26 @@ urlpatterns = [
         "expedientes/<int:expediente_id>/aptitud/",
         verificar_aptitud,
         name="verificar_aptitud",
+    ),
+
+    # Reporte de seguimiento del proceso.
+    path(
+        "reportes/seguimiento/",
+        reporte_seguimiento,
+        name="reporte_seguimiento",
+    ),
+
+    # Actas imprimibles (etapas 2 y 8).
+    path(
+        "expedientes/<int:expediente_id>/acta-seleccion/",
+        acta_seleccion,
+        name="acta_seleccion",
+    ),
+
+    path(
+        "expedientes/<int:expediente_id>/acta-grado/",
+        acta_grado,
+        name="acta_grado",
     ),
 
     # Etapas 5 a 8: una pantalla por acción (ver core/etapas_views.py).

@@ -106,7 +106,7 @@ body {
 
 .sidebar h4 {
     font-weight: bold;
-    margin-bottom: 35px;
+    margin-bottom: 20px;
     flex-shrink: 0;
 }
 
@@ -137,11 +137,11 @@ body {
     display: block;
     color: #e4e8eb;
 
-    padding: 12px;
+    padding: 8px 12px;
     text-decoration: none;
 
     border-radius: 6px;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 
     transition: background-color 0.2s ease;
 }

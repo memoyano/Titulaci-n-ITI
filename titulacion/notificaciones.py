@@ -163,13 +163,66 @@ def enviar_credenciales(estudiante_id, url_ingreso=""):
 
     estudiante = Estudiante.objects.get(pk=estudiante_id)
 
-    contexto = {"estudiante": estudiante, "url_ingreso": url_ingreso}
+    return _enviar_acceso(
+        asunto="SIGET-ITI | Registro en el proceso de titulación",
+        destinatario=estudiante.correo,
+        contexto={
+            "nombre": f"{estudiante.nombres} {estudiante.apellidos}",
+            "usuario": estudiante.cedula,
+            "clave": "Su número de identificación",
+            "introduccion": (
+                "Su registro en el proceso de titulación se realizó con "
+                "éxito. Con estos datos puede ingresar al sistema para "
+                "seleccionar su opción de titulación:"
+            ),
+            "url_ingreso": url_ingreso,
+        },
+    )
+
+
+def notificar_credenciales_docente(perfil, url_ingreso=""):
+    """Envía al docente recién registrado su usuario, cuando
+    la transacción del registro se confirme."""
+
+    transaction.on_commit(
+        lambda: enviar_credenciales_docente(perfil.pk, url_ingreso)
+    )
+
+
+def enviar_credenciales_docente(perfil_id, url_ingreso=""):
+
+    from titulacion.models import PerfilDocente
+
+    usuario = PerfilDocente.objects.select_related("usuario").get(
+        pk=perfil_id
+    ).usuario
+
+    return _enviar_acceso(
+        asunto="SIGET-ITI | Su cuenta de docente",
+        destinatario=usuario.email,
+        contexto={
+            "nombre": usuario.get_full_name().strip() or usuario.username,
+            "usuario": usuario.username,
+            "clave": "Su nombre de usuario",
+            "introduccion": (
+                "La Unidad de Titulación lo registró como docente en el "
+                "sistema. Con estos datos puede ingresar para ver los "
+                "expedientes que le asignen y registrar sus calificaciones:"
+            ),
+            "url_ingreso": url_ingreso,
+        },
+    )
+
+
+def _enviar_acceso(asunto, destinatario, contexto):
+    """Correo con el usuario y la indicación de la contraseña
+    temporal (nunca la escribe)."""
 
     correo = EmailMultiAlternatives(
-        subject="SIGET-ITI | Registro en el proceso de titulación",
+        subject=asunto,
         body=render_to_string("correos/credenciales.txt", contexto),
         from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[estudiante.correo],
+        to=[destinatario],
     )
 
     correo.attach_alternative(
@@ -181,10 +234,10 @@ def enviar_credenciales(estudiante_id, url_ingreso=""):
         correo.send()
 
     except Exception:
-        # El registro queda hecho aunque falle el correo: el
-        # usuario y la clave temporal son la identificación.
+        # La cuenta queda creada aunque falle el correo: la
+        # contraseña temporal se puede indicar personalmente.
         logger.exception(
-            "No se pudo enviar el correo de registro a %s", estudiante.correo
+            "No se pudo enviar el correo de acceso a %s", destinatario
         )
         return False
 

@@ -4,15 +4,35 @@ y cambio de la contraseña temporal.
 """
 
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import ValidationError
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_GET
 
 from core.forms import RegistroEstudianteForm
+from core.middleware import url_sesion_expirada
 from titulacion import services
+
+
+@login_required
+@require_GET
+def mantener_sesion(request):
+    """El navegador la llama cuando el usuario está trabajando en la
+    página sin cambiar de pantalla; la petición renueva la sesión."""
+
+    return HttpResponse(status=204)
+
+
+def sesion_expirada(request):
+    """Cierra la sesión vencida y muestra el aviso en el inicio."""
+
+    logout(request)
+
+    return redirect(url_sesion_expirada())
 
 
 def registro_estudiante(request):
@@ -59,8 +79,8 @@ def registro_estudiante(request):
 @login_required
 def cambiar_clave(request):
 
-    estudiante = getattr(request.user, "perfil_estudiante", None)
-    obligatorio = bool(estudiante and estudiante.debe_cambiar_clave)
+    perfil_temporal = services.perfil_con_clave_temporal(request.user)
+    obligatorio = perfil_temporal is not None
 
     if request.method == "POST":
 
@@ -73,8 +93,8 @@ def cambiar_clave(request):
             # Mantiene la sesión abierta con la nueva contraseña.
             update_session_auth_hash(request, usuario)
 
-            if estudiante:
-                services.cambiar_clave_temporal(estudiante)
+            if perfil_temporal:
+                services.cambiar_clave_temporal(perfil_temporal)
 
             messages.success(request, "Tu contraseña se actualizó.")
 
@@ -90,4 +110,5 @@ def cambiar_clave(request):
         "titulo": "Cambiar contraseña",
         "formulario": formulario,
         "obligatorio": obligatorio,
+        "es_docente": hasattr(perfil_temporal, "disponible"),
     })

@@ -209,3 +209,16 @@ def participa_en(usuario, expediente):
         or expediente.asesor_id == usuario.id
         or expediente.tribunal.filter(pk=usuario.pk).exists()
     )
+
+
+def puede_ver_expediente(usuario, expediente):
+    """El estudiante ve solo los suyos; el personal ve todos;
+    los docentes, los que tienen asignados."""
+
+    if es_estudiante(usuario):
+        return expediente.estudiante.usuario_id == usuario.id
+
+    return (
+        puede_consultar_expedientes(usuario)
+        or participa_en(usuario, expediente)
+    )

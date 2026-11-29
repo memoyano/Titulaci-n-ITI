@@ -1,0 +1,194 @@
+
+{% extends "base.html" %}
+
+{% block title %}SIGET-ITI | Reporte de seguimiento{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h2>Reporte de seguimiento</h2>
+        <p class="text-muted mb-0">
+            En qué etapa está cada estudiante y desde cuándo.
+        </p>
+    </div>
+
+    <a
+        href="?{{ parametros }}{% if parametros %}&{% endif %}formato=csv"
+        class="btn btn-outline-primary"
+    >
+        Descargar para Excel
+    </a>
+</div>
+
+
+<form method="get" class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3 align-items-end">
+
+        <div class="col-md-4">
+            <label class="form-label fw-bold" for="convocatoria">Convocatoria</label>
+            <select name="convocatoria" id="convocatoria" class="form-select">
+                <option value="">Todas</option>
+                {% for convocatoria in convocatorias %}
+                    <option value="{{ convocatoria.id }}" {% if filtros.convocatoria == convocatoria.id|stringformat:"d" %}selected{% endif %}>
+                        {{ convocatoria.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label fw-bold" for="carrera">Carrera</label>
+            <select name="carrera" id="carrera" class="form-select">
+                <option value="">Todas</option>
+                {% for valor, nombre in carreras %}
+                    <option value="{{ valor }}" {% if filtros.carrera == valor %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label fw-bold" for="modalidad">Opción</label>
+            <select name="modalidad" id="modalidad" class="form-select">
+                <option value="">Todas</option>
+                {% for valor, nombre in modalidades %}
+                    <option value="{{ valor }}" {% if filtros.modalidad == valor %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
+            <a href="{% url 'reporte_seguimiento' %}" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+
+    </div>
+</form>
+
+
+<div class="row g-4 mb-4">
+
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <p>Expedientes</p>
+            <h2>{{ total }}</h2>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <p>Graduados</p>
+            <h2>{{ graduados }}</h2>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <p>Terminados sin graduarse</p>
+            <h2>{{ sin_exito }}</h2>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <p>PIG con plazo vencido</p>
+            <h2>{{ vencidos }}</h2>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="table-card mb-4">
+
+    <h5 class="mb-3">Expedientes por etapa</h5>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Etapa</th>
+                    <th class="text-end">Expedientes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for etapa in por_etapa %}
+                    <tr>
+                        <td>{{ etapa.numero }}. {{ etapa.nombre }}</td>
+                        <td class="text-end">{{ etapa.total }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+
+<div class="table-card">
+
+    <h5 class="mb-3">Detalle por estudiante</h5>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Estudiante</th>
+                    <th>Carrera</th>
+                    <th>Opción</th>
+                    <th>Etapa</th>
+                    <th>Estado</th>
+                    <th>Fecha límite</th>
+                    <th class="text-end">Días en el estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for fila in filas %}
+                    {% with e=fila.expediente %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'detalle_expediente' e.id %}">
+                                {{ e.estudiante.apellidos }} {{ e.estudiante.nombres }}
+                            </a>
+                            <small class="text-muted d-block">{{ e.estudiante.cedula }}</small>
+                        </td>
+                        <td>{{ e.estudiante.carrera }}</td>
+                        <td>{{ e.get_modalidad_display }}</td>
+                        <td>{{ e.etapa }}. {{ e.nombre_etapa }}</td>
+                        <td>
+                            <span class="badge bg-{{ e.color_estado }}">
+                                {{ e.get_estado_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if e.fecha_limite %}
+                                {{ e.fecha_limite|date:"d/m/Y" }}
+                                {% if fila.plazo_vencido %}
+                                    <span class="badge bg-danger">Vencido</span>
+                                {% endif %}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ fila.dias_en_estado }}</td>
+                    </tr>
+                    {% endwith %}
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No hay expedientes con estos filtros.
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -71,6 +71,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.middleware.SesionExpiradaMiddleware',
     'core.middleware.CambioClaveObligatorioMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -225,6 +226,17 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 
 LOGOUT_REDIRECT_URL = 'login'
+
+# La sesión se cierra tras 10 minutos sin uso: cada petición la renueva
+# (SESSION_SAVE_EVERY_REQUEST) y static/js/sesion.js avisa al usuario.
+SESION_INACTIVIDAD_SEGUNDOS = 10 * 60
+
+SESSION_COOKIE_AGE = SESION_INACTIVIDAD_SEGUNDOS
+
+SESSION_SAVE_EVERY_REQUEST = True
+
+# Además, la sesión termina al cerrar el navegador.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 
 # ==========================================

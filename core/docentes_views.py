@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from core.docentes_forms import DocenteForm
 from core.permisos import puede_gestionar_docentes
@@ -69,12 +70,16 @@ def crear_docente(request):
         formulario = DocenteForm(request.POST)
 
         if formulario.is_valid():
-            services.registrar_docente(formulario.cleaned_data)
+            perfil = services.registrar_docente(
+                formulario.cleaned_data,
+                request.build_absolute_uri(reverse("login")),
+            )
 
             messages.success(
                 request,
-                "Docente registrado correctamente. "
-                "Su cuenta todavía no tiene contraseña de acceso."
+                "Docente registrado correctamente. Se envió su usuario al "
+                f"correo {perfil.usuario.email}. Su primera contraseña es su "
+                "nombre de usuario y deberá cambiarla al ingresar."
             )
 
             return redirect("docentes")

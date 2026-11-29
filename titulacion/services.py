@@ -29,7 +29,11 @@ from titulacion.models import (
     PerfilDocente,
     VerificacionAptitud,
 )
-from titulacion.notificaciones import notificar_cambio, notificar_credenciales
+from titulacion.notificaciones import (
+    notificar_cambio,
+    notificar_credenciales,
+    notificar_credenciales_docente,
+)
 
 
 # ==========================================
@@ -169,10 +173,24 @@ def registrar_estudiante(datos, url_ingreso=""):
     return estudiante
 
 
-def cambiar_clave_temporal(estudiante):
+def perfil_con_clave_temporal(usuario):
+    """Perfil (estudiante o docente) que todavía usa la contraseña
+    temporal, o None si el usuario ya la cambió."""
 
-    estudiante.debe_cambiar_clave = False
-    estudiante.save(update_fields=["debe_cambiar_clave"])
+    for relacion in ("perfil_estudiante", "perfil_docente"):
+
+        perfil = getattr(usuario, relacion, None)
+
+        if perfil is not None and perfil.debe_cambiar_clave:
+            return perfil
+
+    return None
+
+
+def cambiar_clave_temporal(perfil):
+
+    perfil.debe_cambiar_clave = False
+    perfil.save(update_fields=["debe_cambiar_clave"])
 
 
 # ==========================================
@@ -932,7 +950,11 @@ def sumar_meses(fecha, meses):
 # ==========================================
 
 @transaction.atomic
-def registrar_docente(datos):
+@transaction.atomic
+def registrar_docente(datos, url_ingreso=""):
+    """Crea la cuenta del docente. Igual que el estudiante, su primera
+    contraseña es su usuario, la recibe por correo y debe cambiarla
+    al ingresar."""
 
     usuario = User(
         username=datos["username"],
@@ -941,22 +963,24 @@ def registrar_docente(datos):
         email=datos["email"],
         is_active=True,
     )
-
-    # No se asigna una contraseña conocida
-    # ni se crea una contraseña predeterminada.
-    usuario.set_unusable_password()
+    usuario.set_password(datos["username"])
     usuario.save()
 
     grupo, _ = Group.objects.get_or_create(name="TUTOR")
     usuario.groups.add(grupo)
 
-    return PerfilDocente.objects.create(
+    perfil = PerfilDocente.objects.create(
         usuario=usuario,
         carrera=datos["carrera"],
         especialidad=datos["especialidad"],
         titulo_academico=datos["titulo_academico"],
         disponible=datos["disponible"],
+        debe_cambiar_clave=True,
     )
+
+    notificar_credenciales_docente(perfil, url_ingreso)
+
+    return perfil
 
 
 @transaction.atomic
