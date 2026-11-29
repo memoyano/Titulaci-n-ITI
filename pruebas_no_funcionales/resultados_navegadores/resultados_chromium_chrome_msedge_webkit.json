@@ -1,0 +1,1154 @@
+[
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "escritorio",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "tableta",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chromium",
+    "pantalla": "celular",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "159.0.8154.6"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "escritorio",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "tableta",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "chrome",
+    "pantalla": "celular",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.8127.89"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "escritorio",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "tableta",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "msedge",
+    "pantalla": "celular",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "158.0.4370.45"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "escritorio",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "tableta",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Login: la pantalla carga y se adapta",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Login: rechaza clave incorrecta con mensaje",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Secretaría: inicia sesión y ve el menú",
+    "ok": true,
+    "detalle": "6 opciones de menú",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Secretaría: expedientes, convocatorias, estudiantes y reporte",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Reporte de seguimiento sin desborde de página",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Acta de selección imprimible se muestra",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Docente: ve sus tutorías",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Estudiante: ve su expediente y no el de otro (403)",
+    "ok": true,
+    "detalle": "propio=200, ajeno=403",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Registro: bloquea envío con campos vacíos",
+    "ok": true,
+    "detalle": "6 campos marcados",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Inactividad: tras 11 min un clic muestra el aviso y vuelve al login",
+    "ok": true,
+    "detalle": "aviso=['El tiempo de sesión ha expirado, por favor vuelva a iniciar sesión.']",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Inactividad: a los 5 min no hay aviso y sigue la sesión",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  },
+  {
+    "motor": "webkit",
+    "pantalla": "celular",
+    "caso": "Sin errores de JavaScript",
+    "ok": true,
+    "detalle": "",
+    "version": "27.2"
+  }
+]

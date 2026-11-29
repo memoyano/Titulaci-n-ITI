@@ -25,7 +25,7 @@
 <form method="get" class="card border-0 shadow-sm mb-4">
     <div class="card-body row g-3 align-items-end">
 
-        <div class="col-md-4">
+        <div class="col-md-6 col-xl-4">
             <label class="form-label fw-bold" for="convocatoria">Convocatoria</label>
             <select name="convocatoria" id="convocatoria" class="form-select">
                 <option value="">Todas</option>
@@ -37,7 +37,7 @@
             </select>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-6 col-xl-4">
             <label class="form-label fw-bold" for="carrera">Carrera</label>
             <select name="carrera" id="carrera" class="form-select">
                 <option value="">Todas</option>
@@ -47,7 +47,7 @@
             </select>
         </div>
 
-        <div class="col-md-2">
+        <div class="col-md-6 col-xl-2">
             <label class="form-label fw-bold" for="modalidad">Opción</label>
             <select name="modalidad" id="modalidad" class="form-select">
                 <option value="">Todas</option>
@@ -57,7 +57,7 @@
             </select>
         </div>
 
-        <div class="col-md-2 d-flex gap-2">
+        <div class="col-md-6 col-xl-2 d-flex gap-2">
             <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
             <a href="{% url 'reporte_seguimiento' %}" class="btn btn-outline-secondary">Limpiar</a>
         </div>
