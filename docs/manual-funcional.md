@@ -20,6 +20,7 @@
 
 | Versión | Fecha | Responsable | Descripción |
 | --- | --- | --- | --- |
+| 1.1 | 11/12/2026 | Equipo de desarrollo | El plan llega aprobado y ya no se niega: en el PIG el estudiante escribe al inscribirse el tema aprobado en Emprendimiento 1; en el Complexivo el Coordinador registra el tema que asigna el instituto. El Coordinador puede corregir un tema. Botón con forma de ojo para ver la contraseña. |
 | 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 de 8 etapas (asesorías del 25/10 y 03/11): registro del estudiante, declaración de idoneidad, fecha límite y prórrogas, examen teórico y asesor del Complexivo, lectores, tribunal, acta de grado, actas imprimibles y reporte de seguimiento. |
 | 0.2 | 17/10/2026 | Equipo de desarrollo | Control de nivel ≥ 3 en la inscripción; la aptitud se decide con la lista de requisitos. |
 | 0.1 | 17/10/2026 | Equipo de desarrollo | Primera versión: inscripción, resultado del plan, aptitud y asignación de tutor. |
@@ -35,7 +36,7 @@ Lo usan seis tipos de usuario:
 | Rol | Qué hace en el sistema |
 | --- | --- |
 | Estudiante | Se registra, elige su opción de titulación, propone tutor y consulta su expediente y sus actas |
-| Coordinador de carrera | Registra el tema y el resultado del plan |
+| Coordinador de carrera | Registra el tema del Complexivo y corrige temas |
 | Unidad de Titulación | Gestiona convocatorias y docentes, declara la idoneidad, asigna tutor, asesor, lectores y tribunal, registra notas del teórico y prórrogas |
 | Docente | Como tutor califica el proyecto; como lector registra su nota; ve sus expedientes asignados |
 | Secretaría de carrera | Registra las notas finales y genera el acta de grado |
@@ -53,7 +54,7 @@ El sistema cubre las 8 etapas del diagrama de flujo de titulación v2 aprobado p
 | --- | --- | --- |
 | 1. Registro en la convocatoria | El estudiante crea su cuenta desde la pantalla de inicio | Estudiante |
 | 2. Selección de opción | Elige Proyecto Integrador de Grado (PIG) o Examen Complexivo; imprime el acta de selección | Estudiante |
-| 3. Registro de tema | Tema y resultado del plan (aprobado o negado) | Coordinador |
+| 3. Registro de tema | El plan llega aprobado: PIG desde Emprendimiento 1 (el estudiante escribe el tema al inscribirse); Complexivo con el tema que asigna el instituto (lo registra el Coordinador). No se niega | Estudiante (PIG) y Coordinador (Complexivo) |
 | 4. Declaración de idoneidad | Lista de requisitos que decide idóneo o no idóneo | Unidad de Titulación |
 | 5. Responsable y fecha | PIG: tutor y fecha límite (6 meses), hasta 2 prórrogas de 3 meses. Complexivo: nota del teórico (2 oportunidades) y asesor con fecha | Unidad de Titulación |
 | 6. Lectores y calificaciones (PIG) | Nota del tutor, asignación de 2 lectores y sus notas | Tutor, Unidad, Lectores |
@@ -143,7 +144,7 @@ Al pie del menú está **Cerrar sesión**.
 | Color | Significado | Ejemplo |
 | --- | --- | --- |
 | Verde | La acción se guardó | «Asesor asignado.» |
-| Celeste | Información | «El resultado del plan ya fue registrado.» |
+| Celeste | Información | «El proceso de este expediente ya terminó; no se puede cambiar el tema.» |
 | Amarillo | Advertencia; no se completó | «Ya existe una solicitud para este expediente.» |
 | Rojo | Error que impide continuar | «La fecha límite de entrega venció…» |
 
@@ -153,9 +154,8 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 | Etapa | Estado | Qué significa |
 | --- | --- | --- |
-| 2 | Opción de titulación seleccionada | Se inscribió y eligió PIG o Complexivo; espera el resultado del plan |
-| 3 | Plan aprobado | El Coordinador aprobó el plan y registró el tema |
-| 3 | Plan negado | Fin del proceso en esta convocatoria |
+| 2 | Opción de titulación seleccionada | Se inscribió en el Complexivo; espera el tema que asigna el instituto |
+| 3 | Plan aprobado | PIG: desde la inscripción (plan aprobado en Emprendimiento 1). Complexivo: cuando el Coordinador registra el tema |
 | 4 | Idóneo | Cumple los requisitos |
 | 4 | No idóneo | No cumple; fin del proceso |
 | 5 (PIG) | En desarrollo con tutor | Tiene tutor y fecha límite de entrega |
@@ -174,7 +174,7 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 ### F-01 Panel de control
 
-**Quién:** todos los usuarios. Muestra cuatro tarjetas: Estudiantes registrados, Expedientes activos, Procesos aprobados (graduados) y Pendientes de revisión (esperan resultado del plan o idoneidad).
+**Quién:** todos los usuarios. Muestra cuatro tarjetas: Estudiantes registrados, Expedientes activos, Procesos aprobados (graduados) y Pendientes de revisión (Complexivo esperando su tema o expedientes esperando la idoneidad).
 
 ### F-02 Registro del estudiante (etapa 1)
 
@@ -217,15 +217,21 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 1. Pulse **Mis expedientes** → **+ Nueva inscripción**.
 2. Elija la **Convocatoria** y la **Modalidad de titulación** (PIG o Examen Complexivo).
-3. Pulse **Confirmar inscripción**.
+3. Solo si elige **PIG**, aparece **Tema de tu plan aprobado**: escriba el tema tal como quedó aprobado en la asignatura Emprendimiento 1 (obligatorio).
+4. Pulse **Confirmar inscripción**.
 
-**Resultado:** expediente en **Opción de titulación seleccionada** y correo de confirmación.
+**Resultado:**
+- **PIG:** el expediente queda en **Plan aprobado** con su tema (el historial anota «Plan aprobado en la asignatura Emprendimiento 1.») y sigue la declaración de idoneidad.
+- **Examen Complexivo:** el expediente queda en **Opción de titulación seleccionada** hasta que el Coordinador registre el tema asignado por el instituto.
+
+En ambos casos el estudiante recibe correo.
 
 | Mensaje | Significado |
 | --- | --- |
 | La titulación se inicia desde tercer nivel… | El estudiante está en nivel 1 o 2 |
 | Ya tienes una inscripción en esta convocatoria. | Inscripción duplicada |
 | La convocatoria ya no está disponible para inscripciones. | Se cerró mientras llenaba el formulario |
+| Escribe el tema de tu plan aprobado en Emprendimiento 1. | Eligió PIG sin escribir el tema |
 
 ### F-04 Acta de selección de opción
 
@@ -247,7 +253,7 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 ### F-06 Consultar estudiantes y expedientes
 
 - **Estudiantes:** tabla con cédula, nombre, carrera, modalidad y estado.
-- **Expedientes:** filtros por Estado, Modalidad y Convocatoria. Cada fila tiene **Ver detalle**; según el rol aparecen también **Resultado del plan** o **Declarar idoneidad**.
+- **Expedientes:** filtros por Estado, Modalidad y Convocatoria. Cada fila tiene **Ver detalle**; según el rol aparecen también **Registrar tema** o **Declarar idoneidad**.
 
 ### F-07 Detalle del expediente
 
@@ -255,15 +261,24 @@ Muestra la información general (estudiante, convocatoria, modalidad, estado, et
 
 Los botones de acción aparecen solo cuando el rol del usuario y el estado del expediente lo permiten. Así, cada persona ve únicamente lo que le toca hacer en ese momento.
 
-### F-08 Resultado del plan (etapa 3)
+### F-08 Tema de titulación (etapa 3)
 
-**Quién:** Coordinador. **Precondición:** expediente en Opción de titulación seleccionada.
+El plan **no se aprueba ni se niega en la aplicación**: en el PIG ya viene aprobado de Emprendimiento 1 y en el Complexivo el tema lo asigna el instituto.
 
-1. Pulse **Registrar resultado del plan**.
-2. Escriba el **Tema** (obligatorio), elija **Aprobado** o **Negado** y, si desea, una observación.
-3. Pulse **Guardar resultado del plan**.
+**Registrar el tema del Complexivo.** Quién: Coordinador. Precondición: expediente en Opción de titulación seleccionada.
 
-**Resultado:** Plan aprobado o Plan negado (fin del proceso), con correo al estudiante.
+1. Pulse **Registrar tema asignado** (en el detalle) o **Registrar tema** (en la lista de expedientes).
+2. Escriba el **Tema del trabajo de titulación** (obligatorio).
+3. Pulse **Guardar tema**.
+
+**Resultado:** Plan aprobado, con correo al estudiante; sigue la declaración de idoneidad.
+
+**Corregir un tema** (por ejemplo, un error de escritura del estudiante). Quién: Coordinador. Precondición: el expediente tiene tema y su proceso no terminó.
+
+1. En el detalle, pulse **Corregir tema**.
+2. Cambie el texto y pulse **Guardar tema**.
+
+**Resultado:** el tema cambia, el estado no. En **Observaciones administrativas** queda la fecha, quién lo corrigió y el tema anterior.
 
 ### F-09 Declaración de idoneidad (etapa 4)
 
@@ -388,7 +403,7 @@ Cada cambio de estado queda en el historial y envía un correo. El sistema recha
 
 **Examen Complexivo:** idóneo → examen teórico (dos oportunidades) → asesor del componente práctico → tribunal → acta de grado.
 
-**Terminan el proceso:** plan negado, no idóneo, cualquier nota menor a 7 (tutor, lector o segunda oportunidad del teórico) y vencer la segunda prórroga sin entrega.
+**Terminan el proceso:** no idóneo, cualquier nota menor a 7 (tutor, lector o segunda oportunidad del teórico) y vencer la segunda prórroga sin entrega.
 
 **Nota mínima:** 7 sobre 10 en todas las calificaciones.
 
@@ -398,7 +413,7 @@ Cada cambio de estado queda en el historial y envía un correo. El sistema recha
 | --- | --- | --- | --- |
 | CU-001 | Unidad de Titulación | Abrir una convocatoria | F-05 |
 | CU-002 | Estudiante | Registrarse y elegir su opción | F-02, F-03, F-04 |
-| CU-003 | Coordinador | Registrar tema y resultado del plan | F-08 |
+| CU-003 | Coordinador | Registrar el tema del Complexivo y corregir temas | F-08 |
 | CU-004 | Unidad de Titulación | Declarar la idoneidad | F-09 |
 | CU-005 | Estudiante y Unidad | Proponer y asignar tutor con fecha límite | F-10, F-11 |
 | CU-006 | Unidad de Titulación | Registrar prórrogas o reprobado por plazo | F-12 |

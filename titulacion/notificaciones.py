@@ -47,15 +47,9 @@ MENSAJES = {
     ),
     "PLAN_APROBADO": (
         "Plan aprobado",
-        "El Coordinador de carrera aprobó su plan con el tema "
+        "Su plan quedó registrado como aprobado con el tema "
         "«{tema}». El siguiente paso es la declaración de "
         "idoneidad por la Unidad de Titulación.",
-    ),
-    "PLAN_NEGADO": (
-        "Plan negado",
-        "El Coordinador de carrera registró su plan como negado. "
-        "Su proceso de titulación termina en la convocatoria "
-        "{convocatoria}.",
     ),
     "IDONEO": (
         "Declaración de idoneidad: idóneo",

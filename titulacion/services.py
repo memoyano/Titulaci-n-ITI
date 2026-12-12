@@ -197,8 +197,25 @@ def cambiar_clave_temporal(perfil):
 # EXPEDIENTES
 # ==========================================
 
+# Observación del historial cuando el PIG entra con su plan aprobado.
+OBSERVACION_PLAN_PIG = "Plan aprobado en la asignatura Emprendimiento 1."
+
+
 @transaction.atomic
-def inscribir_estudiante(estudiante, convocatoria, modalidad):
+def inscribir_estudiante(estudiante, convocatoria, modalidad, tema=""):
+    """Etapa 2: el estudiante elige su opción de titulación.
+
+    En el PIG el plan ya llega aprobado desde Emprendimiento 1:
+    el estudiante escribe su tema y el expediente pasa de
+    inmediato a PLAN_APROBADO. En el Complexivo el tema lo
+    registra después el Coordinador (lo asigna el instituto)."""
+
+    tema = (tema or "").strip()
+
+    if modalidad == "PIG" and not tema:
+        raise ValidationError(
+            "Escribe el tema de tu plan aprobado en Emprendimiento 1."
+        )
 
     # Volver a validar: la convocatoria pudo cerrarse
     # entre que se mostró el formulario y se envió.
@@ -257,6 +274,17 @@ def inscribir_estudiante(estudiante, convocatoria, modalidad):
         )
     )
 
+    if modalidad == "PIG":
+        expediente.tema = tema
+        expediente.save(update_fields=["tema"])
+
+        cambiar_estado(
+            expediente,
+            "PLAN_APROBADO",
+            usuario=estudiante.usuario,
+            observacion=OBSERVACION_PLAN_PIG,
+        )
+
     return expediente
 
 
@@ -286,19 +314,13 @@ def _bloquear(expediente):
 
 
 @transaction.atomic
-def registrar_resultado_plan(
-    expediente, tema, aprobado, usuario, observacion=""
-):
-    """Etapa 3: el Coordinador registra el tema y si el plan
-    fue aprobado o negado."""
+def registrar_tema(expediente, tema, usuario):
+    """Etapa 3: el Coordinador registra el tema que el instituto
+    asigna al Complexivo (el expediente pasa a PLAN_APROBADO), o
+    corrige el tema ya registrado de cualquier expediente mientras
+    el proceso no termine. El plan nunca se niega."""
 
     expediente = _bloquear(expediente)
-
-    if expediente.estado != "OPCION_SELECCIONADA":
-        raise ValidationError(
-            "El resultado del plan ya fue registrado."
-        )
-
     tema = (tema or "").strip()
 
     if not tema:
@@ -306,15 +328,48 @@ def registrar_resultado_plan(
             "Debes registrar el tema del trabajo de titulación."
         )
 
-    expediente.tema = tema
-    expediente.save(update_fields=["tema"])
+    if expediente.finalizado:
+        raise ValidationError(
+            "El proceso de este expediente ya terminó; "
+            "no se puede cambiar el tema."
+        )
 
-    cambiar_estado(
-        expediente,
-        "PLAN_APROBADO" if aprobado else "PLAN_NEGADO",
-        usuario=usuario,
-        observacion=(observacion or "").strip(),
+    if expediente.estado == "OPCION_SELECCIONADA":
+
+        expediente.tema = tema
+        expediente.save(update_fields=["tema"])
+
+        cambiar_estado(
+            expediente,
+            "PLAN_APROBADO",
+            usuario=usuario,
+            observacion=(
+                "Tema asignado por el instituto."
+                if expediente.modalidad == "COMPLEXIVO"
+                else OBSERVACION_PLAN_PIG
+            ),
+        )
+
+        return expediente
+
+    anterior = expediente.tema
+
+    if anterior == tema:
+        return expediente
+
+    # Corrección: no cambia el estado; queda constancia en las
+    # observaciones administrativas del expediente.
+    quien = (usuario.get_full_name().strip() or usuario.username) if usuario else "el sistema"
+    nota = (
+        f"{timezone.localtime():%d/%m/%Y %H:%M} · Tema corregido por "
+        f"{quien}. Antes: «{anterior or 'sin tema'}»."
     )
+
+    expediente.tema = tema
+    expediente.observaciones = (
+        f"{expediente.observaciones}\n{nota}".strip()
+    )
+    expediente.save(update_fields=["tema", "observaciones"])
 
     return expediente
 

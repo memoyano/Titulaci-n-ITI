@@ -106,39 +106,48 @@ class InscripcionForm(forms.ModelForm):
             ("COMPLEXIVO", "Examen Complexivo"),
         ]
 
+    # Solo PIG: el plan ya fue aprobado en Emprendimiento 1.
+    tema = forms.CharField(
+        required=False,
+        max_length=300,
+        label="Tema de tu plan aprobado",
+        help_text=(
+            "Escribe el tema tal como quedó aprobado en la asignatura "
+            "Emprendimiento 1."
+        ),
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+        }),
+    )
+
+    def clean(self):
+
+        datos = super().clean()
+        tema = (datos.get("tema") or "").strip()
+
+        if datos.get("modalidad") == "PIG" and not tema:
+            self.add_error(
+                "tema",
+                "Escribe el tema de tu plan aprobado en Emprendimiento 1.",
+            )
+
+        # En el Complexivo el tema lo asigna el instituto.
+        datos["tema"] = tema if datos.get("modalidad") == "PIG" else ""
+
+        return datos
+
 
 # ==========================================
-# ETAPA 1: RESULTADO DEL PLAN (COORDINADOR)
+# ETAPA 3: TEMA DE TITULACIÓN (COORDINADOR)
 # ==========================================
 
-class ResultadoPlanForm(forms.Form):
+class TemaForm(forms.Form):
 
     tema = forms.CharField(
         max_length=300,
         label="Tema del trabajo de titulación",
         widget=forms.TextInput(attrs={
             "class": "form-control",
-            "placeholder": "Tema aprobado o propuesto en el plan",
-        }),
-    )
-
-    resultado = forms.ChoiceField(
-        label="Resultado del plan",
-        choices=[
-            ("PLAN_APROBADO", "Aprobado"),
-            ("PLAN_NEGADO", "Negado"),
-        ],
-        widget=forms.RadioSelect(attrs={
-            "class": "form-check-input",
-        }),
-    )
-
-    observacion = forms.CharField(
-        required=False,
-        label="Observación (opcional)",
-        widget=forms.Textarea(attrs={
-            "class": "form-control",
-            "rows": 3,
         }),
     )
 

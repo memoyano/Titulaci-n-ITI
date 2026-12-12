@@ -140,10 +140,20 @@ class FlujoCompletoTests(TestCase):
         self.enviar(reverse("inscribir_estudiante"), {
             "convocatoria": self.convocatoria_id,
             "modalidad": modalidad,
+            "tema": "Plan aprobado en Emprendimiento 1",
         })
 
+        # PIG: el plan llega aprobado desde Emprendimiento 1.
+        # Complexivo: espera el tema que asigna el instituto.
         expediente = Expediente.objects.get(estudiante__cedula=cedula)
-        self.assertEqual(expediente.estado, "OPCION_SELECCIONADA")
+        self.assertEqual(
+            expediente.estado,
+            "PLAN_APROBADO" if modalidad == "PIG" else "OPCION_SELECCIONADA",
+        )
+        self.assertEqual(
+            expediente.tema,
+            "Plan aprobado en Emprendimiento 1" if modalidad == "PIG" else "",
+        )
         self.ver(reverse("acta_seleccion", args=[expediente.id]))
         return expediente
 
@@ -151,11 +161,12 @@ class FlujoCompletoTests(TestCase):
 
         self.entrar("coordinador")
         self.ver(reverse("detalle_expediente", args=[expediente.id]))
-        self.enviar(reverse("registrar_resultado_plan", args=[expediente.id]), {
-            "tema": "Sistema de prueba",
-            "resultado": "PLAN_APROBADO",
-            "observacion": "",
-        })
+
+        if expediente.modalidad == "COMPLEXIVO":
+            self.ver(reverse("registrar_tema", args=[expediente.id]))
+            self.enviar(reverse("registrar_tema", args=[expediente.id]), {
+                "tema": "Tema asignado por el instituto",
+            })
 
         self.entrar("titulacion")
         self.enviar(reverse("verificar_aptitud", args=[expediente.id]), {

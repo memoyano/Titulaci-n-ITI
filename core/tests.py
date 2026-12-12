@@ -83,7 +83,7 @@ class FlujoExpedienteVistasTests(TestCase):
         self.assertEqual(cambio.usuario, self.titulacion)
         self.assertIn("Tutor asignado", cambio.observacion)
 
-    def test_coordinador_registra_resultado_del_plan(self):
+    def test_coordinador_registra_tema_asignado(self):
 
         coordinador = User.objects.create(username="coordinador")
         coordinador.groups.add(Group.objects.create(name="COORDINADOR"))
@@ -94,13 +94,11 @@ class FlujoExpedienteVistasTests(TestCase):
 
         respuesta = self.client.post(
             reverse(
-                "registrar_resultado_plan",
+                "registrar_tema",
                 args=[self.expediente.id],
             ),
             {
                 "tema": "Sistema web de titulación",
-                "resultado": "PLAN_APROBADO",
-                "observacion": "",
             },
         )
 
@@ -113,14 +111,14 @@ class FlujoExpedienteVistasTests(TestCase):
         self.assertEqual(self.expediente.estado, "PLAN_APROBADO")
         self.assertEqual(self.expediente.tema, "Sistema web de titulación")
 
-    def test_titulacion_no_registra_resultado_del_plan(self):
+    def test_titulacion_no_registra_tema(self):
 
         self.expediente.estado = "OPCION_SELECCIONADA"
         self.expediente.save()
 
         respuesta = self.client.get(
             reverse(
-                "registrar_resultado_plan",
+                "registrar_tema",
                 args=[self.expediente.id],
             )
         )

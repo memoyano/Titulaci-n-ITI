@@ -59,8 +59,9 @@ ROLES_CONSULTA_EXPEDIENTES = [
     SECRETARIA,
 ]
 
-# Etapa 3: el Coordinador registra el tema y el resultado del plan.
-ROLES_RESULTADO_PLAN = [
+# Etapa 3: el Coordinador registra el tema del Complexivo
+# (lo asigna el instituto) y corrige temas. El plan no se niega.
+ROLES_REGISTRO_TEMA = [
     COORDINADOR,
 ]
 
@@ -152,8 +153,8 @@ def puede_consultar_expedientes(usuario):
     return tiene_rol(usuario, ROLES_CONSULTA_EXPEDIENTES)
 
 
-def puede_registrar_resultado_plan(usuario):
-    return tiene_rol(usuario, ROLES_RESULTADO_PLAN)
+def puede_registrar_tema(usuario):
+    return tiene_rol(usuario, ROLES_REGISTRO_TEMA)
 
 
 def puede_verificar_aptitud(usuario):

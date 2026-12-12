@@ -73,9 +73,17 @@
 </table>
 
 <p style="margin-top: 24px;">
+    {% if expediente.modalidad == "PIG" %}
+    El estudiante declara que su plan, con el tema
+    «{{ expediente.tema }}», fue aprobado en la asignatura
+    Emprendimiento 1, y que el proceso continúa con la declaración de
+    idoneidad por parte de la Unidad de Titulación.
+    {% else %}
     El estudiante declara conocer que el proceso continúa con el registro
-    del tema de titulación por parte del Coordinador de carrera y con la
-    declaración de idoneidad por parte de la Unidad de Titulación.
+    del tema asignado por el instituto, a cargo del Coordinador de
+    carrera, y con la declaración de idoneidad por parte de la Unidad de
+    Titulación.
+    {% endif %}
 </p>
 
 <div class="firmas">

@@ -162,12 +162,12 @@
                             Ver detalle
                         </a>
 
-                        {% if permisos.registrar_plan and expediente.estado == "OPCION_SELECCIONADA" %}
+                        {% if permisos.registrar_tema and expediente.estado == "OPCION_SELECCIONADA" %}
                             <a
-                                href="{% url 'registrar_resultado_plan' expediente.id %}"
+                                href="{% url 'registrar_tema' expediente.id %}"
                                 class="btn btn-sm btn-outline-secondary"
                             >
-                                Resultado del plan
+                                Registrar tema
                             </a>
                         {% endif %}
 

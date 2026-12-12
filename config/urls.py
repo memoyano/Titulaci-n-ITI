@@ -14,7 +14,7 @@ from core.views import (
     lista_expedientes,
     inscribir_estudiante,
     detalle_expediente,
-    registrar_resultado_plan,
+    registrar_tema,
     verificar_aptitud,
 )
 
@@ -155,11 +155,11 @@ urlpatterns = [
         name="detalle_expediente",
     ),
 
-    # Etapa 3: el Coordinador registra el resultado del plan.
+    # Etapa 3: el Coordinador registra el tema del Complexivo o corrige temas.
     path(
-        "expedientes/<int:expediente_id>/resultado-plan/",
-        registrar_resultado_plan,
-        name="registrar_resultado_plan",
+        "expedientes/<int:expediente_id>/tema/",
+        registrar_tema,
+        name="registrar_tema",
     ),
 
     # Etapa 4: la Unidad de Titulación declara la idoneidad.

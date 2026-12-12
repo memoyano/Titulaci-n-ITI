@@ -31,7 +31,7 @@ NOMBRE_CONVOCATORIA = "Convocatoria DEMO 2026-2027"
 ESTUDIANTES = [
     ("demo_nuevo", "Valentina", "Paredes", 3, None, None),
     ("demo_nivel2", "Mateo", "Salinas", 2, None, None),
-    ("demo_registrado", "Camila", "Andrade", 3, "PIG", "OPCION_SELECCIONADA"),
+    ("demo_registrado", "Camila", "Andrade", 3, "COMPLEXIVO", "OPCION_SELECCIONADA"),
     ("demo_plan", "Diego", "Villacís", 4, "PIG", "PLAN_APROBADO"),
     ("demo_apto", "Sofía", "Cárdenas", 4, "PIG", "IDONEO"),
     ("demo_desarrollo", "Joaquín", "Mena", 4, "PIG", "EN_DESARROLLO"),

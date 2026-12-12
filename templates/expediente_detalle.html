@@ -71,7 +71,7 @@
 
             <div class="col-md-12">
                 <strong>Tema</strong>
-                <p>{{ expediente.tema|default:"Pendiente de registro por el Coordinador de carrera." }}</p>
+                <p>{{ expediente.tema|default:"Pendiente: el Coordinador de carrera registra el tema asignado por el instituto." }}</p>
             </div>
 
             <div class="col-md-6">
@@ -91,13 +91,22 @@
             {{ expediente.observaciones|default:"Sin observaciones registradas."|linebreaksbr }}
         </p>
 
-        {% if permisos.registrar_plan and expediente.estado == "OPCION_SELECCIONADA" %}
+        {% if permisos.registrar_tema and expediente.estado == "OPCION_SELECCIONADA" %}
 
             <a
-                href="{% url 'registrar_resultado_plan' expediente.id %}"
+                href="{% url 'registrar_tema' expediente.id %}"
                 class="btn btn-primary mt-2"
             >
-                Registrar resultado del plan
+                Registrar tema asignado
+            </a>
+
+        {% elif permisos.registrar_tema and expediente.tema and not expediente.finalizado %}
+
+            <a
+                href="{% url 'registrar_tema' expediente.id %}"
+                class="btn btn-outline-secondary mt-2"
+            >
+                Corregir tema
             </a>
 
         {% endif %}
