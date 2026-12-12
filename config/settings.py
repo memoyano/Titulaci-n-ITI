@@ -9,6 +9,8 @@ Entorno de desarrollo local.
 """
 
 import os
+
+from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
 
 
@@ -23,12 +25,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SEGURIDAD
 # ==========================================
 
-# Clave para desarrollo local.
-# En producción debe configurarse mediante
-# una variable de entorno segura.
-SECRET_KEY = 'django-insecure-kf@s!u4u55&&f3_$p9v2p*i0)!y3e-!dzdi(m6&ycrh2*dn*16'
+# Modo servidor: servidor/iniciar_servidor.ps1 define SIGET_DEBUG=0.
+# Sin esa variable se trabaja en modo desarrollo, como siempre.
+DEBUG = os.environ.get('SIGET_DEBUG', '1') != '0'
 
-DEBUG = True
+# En el servidor la clave viene de la variable SIGET_SECRET_KEY,
+# que genera servidor/instalar_servidor.ps1 (no se guarda en Git).
+SECRET_KEY = os.environ.get('SIGET_SECRET_KEY', '')
+
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Falta la variable SIGET_SECRET_KEY para el modo servidor.'
+        )
+    # Clave solo para desarrollo local.
+    SECRET_KEY = 'django-insecure-kf@s!u4u55&&f3_$p9v2p*i0)!y3e-!dzdi(m6&ycrh2*dn*16'
 
 # Hosts desde los que se acepta el sistema, separados por coma.
 # Ej. para probar en la red local: SIGET_HOSTS=192.168.100.65
@@ -38,9 +49,8 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# En desarrollo, el propio equipo siempre puede entrar.
-if DEBUG:
-    ALLOWED_HOSTS += ['localhost', '127.0.0.1', '[::1]']
+# El propio equipo siempre puede entrar.
+ALLOWED_HOSTS += ['localhost', '127.0.0.1', '[::1]']
 
 
 # ==========================================
@@ -67,6 +77,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Sirve los archivos estáticos cuando no hay modo desarrollo.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -208,6 +220,9 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+
+# Destino de "manage.py collectstatic" en el servidor.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # ==========================================

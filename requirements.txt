@@ -5,3 +5,5 @@ pyodbc==5.3.0
 pytz==2026.5
 sqlparse==0.6.0
 tzdata==2026.5
+waitress==3.0.2
+whitenoise==6.12.0

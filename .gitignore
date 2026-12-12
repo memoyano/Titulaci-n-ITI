@@ -20,3 +20,8 @@ correos_enviados/
 # Editores
 .vscode/
 .idea/
+
+# Servidor: archivos generados, respaldos y registros
+staticfiles/
+respaldos/
+servidor/registros/
