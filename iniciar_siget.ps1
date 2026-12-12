@@ -111,7 +111,9 @@ if ($Correo -eq "prueba") {
     Write-Host "  ¿Cómo quiere manejar los correos?"
     Write-Host "    1 = Enviar correos reales por Gmail (sigueitit@gmail.com)"
     Write-Host "    2 = Modo prueba: los correos se guardan en la carpeta 'correos_enviados'"
-    $opcion = Read-Host "  Opción (1/2)"
+    do {
+        $opcion = (Read-Host "  Escriba 1 o 2 y presione Enter").Trim()
+    } while ($opcion -ne "1" -and $opcion -ne "2")
 
     if ($opcion -eq "1") {
         $env:SIGET_EMAIL_SERVIDOR = "smtp.gmail.com"

@@ -123,3 +123,27 @@ class CierrePorInactividadTests(TestCase):
         self.client.force_login(docente)
 
         self.assertEqual(self.client.get(reverse("mantener_sesion")).status_code, 204)
+
+
+class BotonVerClaveTests(TestCase):
+    """El botón del ojo está en las pantallas que piden contraseña."""
+
+    def test_login_carga_el_boton_para_ver_la_clave(self):
+
+        respuesta = self.client.get(reverse("login"))
+
+        self.assertContains(respuesta, "js/ver_clave.js")
+        self.assertContains(respuesta, 'type="password"')
+
+    def test_cambio_obligatorio_de_clave_carga_el_boton(self):
+
+        docente = User.objects.create_user("rpaz", password="rpaz")
+        docente.groups.add(Group.objects.create(name="TUTOR"))
+        PerfilDocente.objects.create(usuario=docente, debe_cambiar_clave=True)
+        self.client.login(username="rpaz", password="rpaz")
+
+        respuesta = self.client.get(reverse("cambiar_clave"))
+
+        self.assertContains(respuesta, "Estás usando la contraseña temporal")
+        self.assertContains(respuesta, "js/ver_clave.js")
+        self.assertContains(respuesta, 'type="password"', count=3)
