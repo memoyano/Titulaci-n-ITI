@@ -8,7 +8,7 @@
 | --- | --- |
 | Sistema | SIGET-ITI — Sistema de Gestión del Proceso de Titulación del ITI |
 | Documento | Manual Técnico / Manual de Soporte y Administración |
-| Versión del documento | 1.0 |
+| Versión del documento | 1.2 |
 | Fecha | 27/11/2026 |
 | Responsable | Equipo de desarrollo (Anaís Olivares y Cornelio Williams) |
 | Estado | Sistema completo para las 8 etapas del flujo v2; aún sin ambiente de producción |
@@ -19,6 +19,7 @@
 
 | Versión | Fecha | Responsable | Cambio |
 | --- | --- | --- | --- |
+| 1.2 | 13/12/2026 | Equipo de desarrollo | Actas firmadas en PDF: modelo `ActaFirmada` (migración 0018), carpeta `archivos/` (`MEDIA_ROOT`, variable `SIGET_ARCHIVOS`), rutas `subir_acta_firmada` y `ver_acta_firmada` con descarga protegida; la idoneidad exige el acta de selección firmada; los respaldos guardan un `.zip` de las actas junto al `.bak`; 119 pruebas |
 | 1.1 | 11/12/2026 | Equipo de desarrollo | El plan llega aprobado: se elimina `PLAN_NEGADO` (16 estados); el PIG escribe su tema al inscribirse y pasa a `PLAN_APROBADO`; vista `registrar_tema` (antes `registrar_resultado_plan`) para el tema del Complexivo y correcciones; migración 0017; botón para ver la contraseña (`static/js/ver_clave.js`); 105 pruebas |
 | 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 (17 estados, 8 etapas); registro público del estudiante y cambio de contraseña obligatorio; etapas 5 a 8; tablas `titulacion_actagrado` y `titulacion_expediente_tribunal`; actas imprimibles; reporte de seguimiento; migraciones 0010 a 0016; acceso de docentes con contraseña temporal; cierre de sesión tras 10 minutos de inactividad; 98 pruebas |
 | 0.2 | 17/10/2026 | Equipo de desarrollo | Campo `nivel` y control ≥ 3; tabla `titulacion_verificacionaptitud` (checklist de aptitud); migración 0009; 35 pruebas; código en GitHub |
@@ -109,7 +110,7 @@ SIGET-ITI/SIGET-ITI/
 │   ├── services.py            # Operaciones de negocio con transacción
 │   ├── notificaciones.py      # Correos informativos
 │   ├── admin.py               # Panel de administración
-│   ├── migrations/            # 0001 a 0017: historia del esquema
+│   ├── migrations/            # 0001 a 0018: historia del esquema
 │   └── tests.py               # Pruebas de estados, servicios y correos
 ├── templates/                 # 21 pantallas HTML + base.html
 │   ├── actas/                 # Actas imprimibles (A4)
@@ -205,6 +206,7 @@ Toda la configuración está en `config/settings.py`; la base de datos y el corr
 | `SIGET_EMAIL_USUARIO` | vacío | Cuenta SMTP |
 | `SIGET_EMAIL_CLAVE` | vacío | `<VALOR_SECRETO>` |
 | `SIGET_EMAIL_REMITENTE` | `SIGET-ITI <no-responder@siget-iti.local>` | Remitente de los correos |
+| `SIGET_ARCHIVOS` | `archivos/` en la carpeta del proyecto | Carpeta de las actas firmadas en PDF (`MEDIA_ROOT`). En las pruebas automáticas se usa una carpeta temporal |
 
 Otros parámetros fijos en `settings.py`:
 
@@ -219,6 +221,8 @@ Otros parámetros fijos en `settings.py`:
 | `SESION_INACTIVIDAD_SEGUNDOS` / `SESSION_COOKIE_AGE` | 600 | La sesión vence tras 10 minutos sin peticiones |
 | `SESSION_SAVE_EVERY_REQUEST` | `True` | Cada petición renueva los 10 minutos |
 | `SESSION_EXPIRE_AT_BROWSER_CLOSE` | `True` | La sesión termina al cerrar el navegador |
+| `ACTA_FIRMADA_MAXIMO_MB` | 5 | Tamaño máximo de un acta firmada |
+| `MEDIA_URL` | No se define | Las actas no tienen URL pública: se entregan por `ver_acta_firmada`, que revisa permisos |
 
 El lanzador del panel de vista previa del editor está en `tesis ITI/.claude/launch.json` y ejecuta `runserver 8000`.
 
@@ -245,6 +249,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | `titulacion_asignaciontutor` | Propuesta y asignación oficial del tutor (PIG) | `expediente_id`, `tutor_propuesto_id`, `justificacion_propuesta`, `tutor_asignado_id`, `estado` (SIN\_PROPUESTA / PENDIENTE / ASIGNADO), `fecha_propuesta`, `fecha_asignacion`, `asignado_por_id`, `justificacion` | `expediente_id` único (una por expediente); el modelo valida sus reglas al guardar |
 | `titulacion_perfildocente` | Datos académicos y disponibilidad del docente | `usuario_id`, `carrera`, `especialidad`, `titulo_academico`, `disponible`, `debe_cambiar_clave`, `fecha_registro` | `usuario_id` único |
 | `titulacion_expediente_tribunal` | Miembros del tribunal (etapa 7) | `expediente_id`, `user_id` | El primero registrado es el presidente |
+| `titulacion_actafirmada` | Actas firmadas en PDF; cada subida es un registro y la más reciente es la vigente | `expediente_id`, `tipo` (SELECCION / GRADO), `archivo` (ruta `actas_firmadas/<expediente>/<tipo>_<fecha>.pdf` dentro de `MEDIA_ROOT`), `nombre_original`, `subida_por_id`, `fecha` | `PROTECT` hacia el expediente; orden por fecha descendente |
 | `titulacion_actagrado` | Acta de grado (etapa 8) | `expediente_id`, `nota_malla`, `nota_trabajo`, `nota_defensa`, `nota_grado`, `registrada_por_id`, `fecha` | `expediente_id` único; `nota_grado` = promedio de las tres notas |
 
 ### Tablas de Django
@@ -257,7 +262,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | `django_session` | Sesiones activas |
 | `django_admin_log` | Acciones hechas desde el panel de administración |
 | `django_content_type` | Catálogo interno de modelos |
-| `django_migrations` | Migraciones aplicadas (0001 a 0017 en `titulacion`) |
+| `django_migrations` | Migraciones aplicadas (0001 a 0018 en `titulacion`) |
 
 ### Migraciones de la aplicación
 
@@ -277,6 +282,7 @@ La base `siget_iti` en SQL Server 2017 Express tiene 20 tablas: 10 del dominio d
 | 0015 | Datos: carrera de los docentes con el nombre oficial del ITI |
 | 0016 | Campo `debe_cambiar_clave` del docente; los docentes que no tenían contraseña reciben su usuario como contraseña temporal |
 | 0017 | Se elimina el estado `PLAN_NEGADO`; un expediente que estuviera en él vuelve a `OPCION_SELECCIONADA` para registrar su tema |
+| 0018 | Tabla `ActaFirmada` para las actas firmadas en PDF |
 
 > **ADVERTENCIA:** Las migraciones de datos 0005 y 0007 no tienen reversa (`noop`). Para volver atrás hay que restaurar un respaldo.
 
@@ -297,6 +303,8 @@ erDiagram
     HISTORIAL_EXPEDIENTE ||--o{ CORREO_ENVIADO : "origina"
     EXPEDIENTE ||--o| ASIGNACION_TUTOR : "tutor PIG"
     EXPEDIENTE ||--o| ACTA_GRADO : "etapa 8"
+    EXPEDIENTE ||--o{ ACTA_FIRMADA : "PDF firmados"
+    AUTH_USER |o--o{ ACTA_FIRMADA : "subida por"
     EXPEDIENTE }o--o{ AUTH_USER : "tribunal"
     AUTH_USER |o--o{ EXPEDIENTE : "asesor / lectores"
     AUTH_USER |o--o{ ASIGNACION_TUTOR : "tutor propuesto / asignado / asignado por"
@@ -312,12 +320,13 @@ erDiagram
 - **Aptitud:** `VerificacionAptitud.REQUISITOS` lista los cinco requisitos; `cumple_todo` es verdadero solo si todos están marcados y de eso depende IDONEO o NO\_IDONEO. Las horas son informativas.
 - **Plazos:** `PLAZO_PIG` = EN\_DESARROLLO, PRORROGA\_1, PRORROGA\_2. La fecha límite inicial es de 6 meses y cada prórroga suma 3 meses (`MESES_PRORROGA`) a la fecha vigente; el tutor no puede calificar después de la fecha límite.
 - **Notas:** `NOTA_MINIMA = 7` sobre 10 para teórico, tutor y lectores; la nota del trabajo es la del tutor (PIG) o la del teórico (Complexivo).
+- **Actas firmadas:** solo PDF (se revisa la cabecera `%PDF-`) de hasta 5 MB. El estudiante sube la de selección en OPCION\_SELECCIONADA o PLAN\_APROBADO; `services.declarar_idoneidad()` la exige. La Secretaría sube la de grado en GRADUADO con acta registrada (opcional). Reemplazar crea una versión nueva y conserva las anteriores.
 - **Acta de grado:** solo en DEFENSA\_PROGRAMADA y en la fecha de defensa o después; `nota_grado` es el promedio de malla, trabajo y defensa.
 - **Asignación de tutor:** solo expedientes PIG en Idóneo o posterior; los tutores deben pertenecer al grupo TUTOR; el estado de la asignación debe ser coherente con sus campos. Se valida en `AsignacionTutor.clean()`, que se ejecuta en cada `save()`.
 
 ## 12. APIs y rutas HTTP
 
-SIGET-ITI no expone una API REST ni JSON: sus 32 rutas devuelven páginas HTML (y una descarga CSV) y se definen en `config/urls.py`. Todas, salvo `/login/` y `/registro/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
+SIGET-ITI no expone una API REST ni JSON: sus 34 rutas devuelven páginas HTML (y descargas CSV y PDF) y se definen en `config/urls.py`. Todas, salvo `/login/` y `/registro/`, exigen sesión iniciada (`@login_required`); los formularios POST exigen token CSRF.
 
 **Autenticación común:** cookie de sesión de Django (`sessionid`), guardada en la tabla `django_session`. **Headers:** los del navegador; no se usan headers propios.
 
@@ -351,6 +360,8 @@ SIGET-ITI no expone una API REST ni JSON: sus 32 rutas devuelven páginas HTML (
 | GET, POST | `/expedientes/<id>/etapa/<slug>/` | `registrar_etapa` | `etapas_views.registrar_etapa` | Según la etapa (tabla siguiente) | Según la etapa |
 | GET | `/expedientes/<id>/acta-seleccion/` | `acta_seleccion` | `actas_views.acta_seleccion` | Quien puede ver el expediente | — |
 | GET | `/expedientes/<id>/acta-grado/` | `acta_grado` | `actas_views.acta_grado` | Quien puede ver el expediente (404 si no hay acta) | — |
+| POST | `/expedientes/<id>/actas-firmadas/<tipo>/` | `subir_acta_firmada` | `actas_views.subir_acta_firmada` | `seleccion`: el estudiante dueño; `grado`: Secretaría | `archivo` (multipart, PDF ≤ 5 MB) |
+| GET | `/actas-firmadas/<id>/` | `ver_acta_firmada` | `actas_views.ver_acta_firmada` | Quien puede ver el expediente (otro estudiante → 403) | — (devuelve el PDF) |
 | GET | `/reportes/seguimiento/` | `reporte_seguimiento` | `reportes_views.reporte_seguimiento` | Coordinador, Titulación, Secretaría | Query: `convocatoria`, `carrera`, `modalidad`, `formato=csv` |
 | GET | `/docentes/` | `docentes` | `docentes_views.lista_docentes` | Titulación | Query: `buscar` |
 | GET, POST | `/docentes/nuevo/` | `crear_docente` | `docentes_views.crear_docente` | Titulación | `username`, `first_name`, `last_name`, `email`, `carrera`, `especialidad`, `titulo_academico`, `disponible` |
@@ -470,6 +481,7 @@ La seguridad se apoya en los mecanismos estándar de Django y en un control de r
 - **Autenticación:** usuario y contraseña (`LoginView` de Django). Las contraseñas se guardan con hash; se aplican los cuatro validadores de contraseña de Django (similitud con el usuario, longitud mínima, contraseñas comunes, solo numéricas).
 - **Autorización:** cada vista verifica el rol en el servidor con funciones de `core/permisos.py` y responde 403 si no corresponde. Los roles son grupos de Django: ESTUDIANTE, COORDINADOR, TITULACION, TUTOR, LECTOR, SECRETARIA. El menú usa los mismos permisos (`core/context_processors.py`), pero ocultar un menú no es la protección: la vista siempre valida.
 - **Acceso a datos propios:** un estudiante solo ve sus expedientes; los filtros se aplican en la consulta.
+- **Archivos subidos:** las actas firmadas se guardan fuera de `static/` con un nombre que pone el sistema, no se publican con URL directa y se descargan por una vista que aplica `puede_ver_expediente`. Solo se acepta PDF verificado por contenido y de hasta 5 MB. La carpeta `archivos/` está en `.gitignore` porque contiene datos personales.
 - **Sesiones:** sesión en base de datos; el cierre de sesión es por POST.
 - **Cierre por inactividad (10 minutos):**
   - En el servidor, la sesión vence a los 600 s sin peticiones (`SESSION_COOKIE_AGE`) y cada petición la renueva (`SESSION_SAVE_EVERY_REQUEST`).
@@ -493,6 +505,7 @@ No existe una política de respaldo automatizada: solo hay un respaldo manual de
 | Base `siget_iti` | `BACKUP DATABASE` completo a un archivo `.bak` | Diaria, y siempre antes de un despliegue o migración |
 | Código fuente | Repositorio GitHub privado [AnySOlQ/SIGET-ITI](https://github.com/AnySOlQ/SIGET-ITI), rama `main` | En cada cambio |
 | Configuración | Valores de las variables de entorno, en un gestor de secretos | En cada cambio |
+| Actas firmadas (`archivos/`) | `manage.py respaldar_base` crea un `.zip` con el mismo nombre que el `.bak`; `restaurar_base` lo usa si está junto al `.bak` | Con cada respaldo de la base |
 | `correos_enviados/` | Copia de carpeta (solo desarrollo) | No requerido |
 
 Respaldo existente: `C:\Program Files\Microsoft SQL Server\MSSQL14.SQLEXPRESS\MSSQL\Backup\siget_iti_antes_estados.bak`.
@@ -533,7 +546,7 @@ sqlcmd -S "localhost\SQLEXPRESS" -E -Q "ALTER DATABASE siget_iti SET SINGLE_USER
 | Estadísticas e índices | Mensual | `EXEC sp_updatestats;` en `siget_iti` |
 | Espacio en disco | Mensual | Tamaño de la base (límite de 10 GB en Express) y carpeta `Backup` |
 | Dependencias | Trimestral | Revisar actualizaciones de seguridad de Django 5.2 y `mssql-django` |
-| Pruebas | En cada cambio | `manage.py test` (105 pruebas) |
+| Pruebas | En cada cambio | `manage.py test` (119 pruebas) |
 
 ### Mantenimiento correctivo
 
@@ -626,7 +639,7 @@ Se ejecuta rollback cuando, tras un despliegue, el smoke test falla o aparecen e
 
 ## 25. QA y pruebas
 
-El proyecto tiene 105 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API) ni de rendimiento. Además, la versión 1.0 se verificó abriendo 12 915 páginas con los 36 usuarios de los datos de desarrollo, sin errores 500, y se probaron en el navegador el primer ingreso del docente y el cierre por inactividad (clic, tecla, uso antes de los 10 minutos y sesión vencida en el servidor).
+El proyecto tiene 119 pruebas automatizadas de Django que se ejecutan contra una base temporal en SQL Server (`test_siget_iti`), creada y borrada en cada corrida. No hay pruebas de API (no existe API) ni de rendimiento. Además, la versión 1.0 se verificó abriendo 12 915 páginas con los 36 usuarios de los datos de desarrollo, sin errores 500, y se probaron en el navegador el primer ingreso del docente y el cierre por inactividad (clic, tecla, uso antes de los 10 minutos y sesión vencida en el servidor).
 
 ```bash
 .venv/Scripts/python.exe manage.py test

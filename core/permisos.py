@@ -212,6 +212,26 @@ def participa_en(usuario, expediente):
     )
 
 
+def es_estudiante_de(usuario, expediente):
+
+    return (
+        es_estudiante(usuario)
+        and expediente.estudiante.usuario_id == usuario.id
+    )
+
+
+def puede_subir_acta_seleccion(usuario, expediente):
+    """El acta de selección firmada la sube el propio estudiante."""
+
+    return es_estudiante_de(usuario, expediente)
+
+
+def puede_subir_acta_grado(usuario):
+    """El acta de grado firmada la sube la Secretaría de carrera."""
+
+    return tiene_rol(usuario, ROLES_ACTA_GRADO)
+
+
 def puede_ver_expediente(usuario, expediente):
     """El estudiante ve solo los suyos; el personal ve todos;
     los docentes, los que tienen asignados."""

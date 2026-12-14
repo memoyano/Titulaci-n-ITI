@@ -41,7 +41,7 @@ El ITI no tiene automatizado el proceso de titulación: no hay trazabilidad, los
 **No incluye**, por decisión de la dueña del proceso:
 
 - Conexión con los sistemas académicos del ITI: se trabaja con datos de prueba.
-- Carga y gestión de archivos (acta firmada, documento de tesis).
+- Carga de otros archivos (documento de tesis, rúbricas). Las actas firmadas sí se suben (ver 8.1).
 - Bitácora de tutorías.
 - Emisión e impresión de títulos y registro en el sistema nacional.
 
@@ -508,7 +508,7 @@ De los 27 requerimientos, 12 están implementados, 5 parciales y 10 pendientes. 
 
 - No hay acceso a sistemas, API ni servicios web del ITI; los datos del estudiante son de prueba.
 - Se automatiza solo el camino feliz, con controles básicos por nota.
-- No se gestionan archivos: el acta de selección llega por correo y no se sube firmada.
+- Solo se gestionan dos archivos, en PDF de hasta 5 MB: el acta de selección firmada (la sube el estudiante y es obligatoria para la declaración de idoneidad) y el acta de grado firmada (la sube la Secretaría, opcional). Cambio pedido el 13/12/2026.
 - Plazo: entrega del componente práctico a fines de octubre de 2026.
 
 ### 8.2 Supuestos del equipo

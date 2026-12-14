@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from titulacion import services
 from titulacion.models import (
+    ActaFirmada,
     ActaGrado,
     AsignacionTutor,
     Convocatoria,
@@ -129,6 +130,11 @@ class FlujoExpedienteVistasTests(TestCase):
 
         self.expediente.estado = "PLAN_APROBADO"
         self.expediente.save()
+        ActaFirmada.objects.create(
+            expediente=self.expediente,
+            tipo=ActaFirmada.SELECCION,
+            archivo="actas_firmadas/prueba.pdf",
+        )
 
         respuesta = self.client.post(
             reverse("verificar_aptitud", args=[self.expediente.id]),
@@ -153,6 +159,11 @@ class FlujoExpedienteVistasTests(TestCase):
 
         self.expediente.estado = "PLAN_APROBADO"
         self.expediente.save()
+        ActaFirmada.objects.create(
+            expediente=self.expediente,
+            tipo=ActaFirmada.SELECCION,
+            archivo="actas_firmadas/prueba.pdf",
+        )
 
         respuesta = self.client.post(
             reverse("verificar_aptitud", args=[self.expediente.id]),
@@ -195,6 +206,11 @@ class FlujoExpedienteVistasTests(TestCase):
 
         self.expediente.estado = "PLAN_APROBADO"
         self.expediente.save()
+        ActaFirmada.objects.create(
+            expediente=self.expediente,
+            tipo=ActaFirmada.SELECCION,
+            archivo="actas_firmadas/prueba.pdf",
+        )
         self.expediente.cambiar_estado(
             "IDONEO",
             usuario=self.titulacion,
@@ -319,6 +335,13 @@ class PrepararDemoTests(TestCase):
             "demo_desarrollo": "EN_DESARROLLO",
             "demo_complexivo": "IDONEO",
         })
+
+        # Desde el plan aprobado tienen su acta de selección firmada,
+        # y al repetir el comando no se duplican.
+        self.assertEqual(
+            ActaFirmada.objects.filter(expediente__convocatoria=convocatoria).count(),
+            4,
+        )
 
         self.assertEqual(
             Estudiante.objects.get(usuario__username="demo_nivel2").nivel,
@@ -922,3 +945,180 @@ class AccesoDocenteTests(TestCase):
         self.assertFalse(
             PerfilDocente.objects.get(usuario__username="rpaz").debe_cambiar_clave
         )
+
+
+# ==========================================
+# ACTAS FIRMADAS: QUIÉN SUBE Y QUIÉN VE
+# ==========================================
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+from titulacion.pdf_simple import pdf_de_texto
+
+
+class ActasFirmadasVistasTests(TestCase):
+
+    def setUp(self):
+
+        Group.objects.get_or_create(name="ESTUDIANTE")
+
+        self.convocatoria = Convocatoria.objects.create(
+            nombre="Convocatoria de prueba",
+            fecha_inicio=date(2026, 1, 1),
+            fecha_fin=date(2026, 12, 31),
+        )
+
+        self.alumno, self.expediente = self.crear_alumno("alumno", "0900000001")
+        self.otro, _ = self.crear_alumno("otro", "0900000002")
+
+        self.titulacion = self.crear_usuario("titulacion", "TITULACION")
+        self.coordinador = self.crear_usuario("coordinador", "COORDINADOR")
+        self.secretaria = self.crear_usuario("secretaria", "SECRETARIA")
+
+    def crear_usuario(self, nombre, rol):
+        usuario = User.objects.create(username=nombre)
+        usuario.groups.add(Group.objects.get_or_create(name=rol)[0])
+        return usuario
+
+    def crear_alumno(self, nombre, cedula):
+        usuario = self.crear_usuario(nombre, "ESTUDIANTE")
+        estudiante = Estudiante.objects.create(
+            usuario=usuario, cedula=cedula, nombres="Ana", apellidos="Morales",
+            carrera="Tecnología Superior en Desarrollo de Software",
+            nivel=4, correo=f"{nombre}@demo.local",
+        )
+        expediente = Expediente.objects.create(
+            estudiante=estudiante, convocatoria=self.convocatoria,
+            modalidad="PIG", estado="PLAN_APROBADO", tema="Tema",
+        )
+        return usuario, expediente
+
+    def subir(self, tipo="seleccion", nombre="acta.pdf", contenido=None):
+        archivo = SimpleUploadedFile(
+            nombre,
+            contenido if contenido is not None else pdf_de_texto(["Acta"]),
+            content_type="application/pdf",
+        )
+        return self.client.post(
+            reverse("subir_acta_firmada", args=[self.expediente.id, tipo]),
+            {"archivo": archivo},
+            follow=True,
+        )
+
+    def test_estudiante_sube_su_acta_y_titulacion_puede_declarar(self):
+
+        self.client.force_login(self.titulacion)
+        respuesta = self.client.get(
+            reverse("verificar_aptitud", args=[self.expediente.id]), follow=True
+        )
+        self.assertContains(respuesta, "Falta el acta de selección firmada")
+
+        self.client.force_login(self.alumno)
+        respuesta = self.subir()
+        self.assertContains(respuesta, "Acta firmada subida correctamente")
+        self.assertContains(respuesta, "Ver PDF firmado")
+
+        self.client.force_login(self.titulacion)
+        respuesta = self.client.get(
+            reverse("verificar_aptitud", args=[self.expediente.id])
+        )
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_archivo_que_no_es_pdf_muestra_error(self):
+
+        self.client.force_login(self.alumno)
+        respuesta = self.subir(nombre="foto.png", contenido=b"\x89PNG")
+        self.assertContains(respuesta, "formato PDF")
+        self.assertFalse(self.expediente.actas_firmadas.exists())
+
+    def test_otros_roles_no_suben_el_acta_de_seleccion(self):
+
+        for usuario in (self.otro, self.coordinador, self.titulacion, self.secretaria):
+            self.client.force_login(usuario)
+            self.assertEqual(self.subir().status_code, 403, usuario.username)
+
+        self.assertFalse(self.expediente.actas_firmadas.exists())
+
+    def test_estudiante_no_sube_el_acta_de_grado(self):
+
+        self.client.force_login(self.alumno)
+        self.assertEqual(self.subir("grado").status_code, 403)
+
+    def test_solo_quien_ve_el_expediente_descarga_el_pdf(self):
+
+        self.client.force_login(self.alumno)
+        self.subir()
+        acta = self.expediente.acta_firmada("SELECCION")
+        url = reverse("ver_acta_firmada", args=[acta.id])
+
+        for usuario, codigo in (
+            (self.alumno, 200),
+            (self.coordinador, 200),
+            (self.titulacion, 200),
+            (self.otro, 403),
+        ):
+            self.client.force_login(usuario)
+            self.assertEqual(self.client.get(url).status_code, codigo, usuario.username)
+
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_boton_de_idoneidad_deshabilitado_sin_acta(self):
+
+        self.client.force_login(self.titulacion)
+        respuesta = self.client.get(
+            reverse("detalle_expediente", args=[self.expediente.id])
+        )
+        self.assertContains(respuesta, 'title="Falta el acta de selección firmada"')
+        self.assertContains(respuesta, "El estudiante aún no sube el acta firmada")
+
+
+    def test_expediente_que_ya_paso_la_idoneidad_no_la_pide(self):
+
+        self.expediente.estado = "IDONEO"
+        self.expediente.save()
+
+        self.client.force_login(self.titulacion)
+        respuesta = self.client.get(
+            reverse("detalle_expediente", args=[self.expediente.id])
+        )
+        self.assertContains(respuesta, "Sin subir")
+        self.assertNotContains(respuesta, "Es obligatoria para declarar la idoneidad")
+
+
+class RespaldoDeActasFirmadasTests(TestCase):
+    """El .zip de la carpeta de actas acompaña al .bak y se restaura con él."""
+
+    def test_zip_de_actas_se_crea_y_se_restaura(self):
+
+        import tempfile
+        from pathlib import Path
+
+        from django.test import override_settings
+
+        from core import respaldos
+
+        with tempfile.TemporaryDirectory() as temporal:
+            archivos = Path(temporal) / "archivos"
+            (archivos / "actas_firmadas" / "7").mkdir(parents=True)
+            pdf = archivos / "actas_firmadas" / "7" / "seleccion.pdf"
+            pdf.write_bytes(pdf_de_texto(["Acta"]))
+            bak = Path(temporal) / "siget_iti_20261213_120000.bak"
+
+            with override_settings(MEDIA_ROOT=archivos):
+                archivo_zip = respaldos.respaldar_archivos(bak)
+                self.assertEqual(archivo_zip, bak.with_suffix(".zip"))
+
+                pdf.unlink()
+                (archivos / "basura.txt").write_text("x")
+
+                self.assertTrue(respaldos.restaurar_archivos(bak))
+                self.assertTrue(pdf.is_file())
+                self.assertFalse((archivos / "basura.txt").exists())
+
+                # Un respaldo sin .zip no toca los archivos actuales.
+                self.assertFalse(
+                    respaldos.restaurar_archivos(Path(temporal) / "otro.bak")
+                )
+                self.assertTrue(pdf.is_file())
+

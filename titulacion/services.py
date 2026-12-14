@@ -14,12 +14,14 @@ Cada servicio:
 import calendar
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from titulacion.models import (
+    ActaFirmada,
     ActaGrado,
     AsignacionTutor,
     Convocatoria,
@@ -390,6 +392,12 @@ def declarar_idoneidad(expediente, requisitos, usuario, observaciones=""):
             "está aprobado y aún no se ha declarado."
         )
 
+    if not expediente.tiene_acta_seleccion_firmada:
+        raise ValidationError(
+            "Falta el acta de selección firmada. El estudiante debe "
+            "subirla antes de que se declare la idoneidad."
+        )
+
     observaciones = (observaciones or "").strip()
 
     verificacion = VerificacionAptitud(
@@ -430,6 +438,84 @@ def declarar_idoneidad(expediente, requisitos, usuario, observaciones=""):
     )
 
     return expediente
+
+
+# ==========================================
+# ACTAS FIRMADAS
+# ==========================================
+
+# Estados en los que el estudiante puede subir o reemplazar el acta de
+# selección firmada: después de inscribirse y antes de la idoneidad.
+ESTADOS_SUBIDA_ACTA_SELECCION = ["OPCION_SELECCIONADA", "PLAN_APROBADO"]
+
+
+def validar_pdf(archivo):
+    """Solo PDF, de hasta ACTA_FIRMADA_MAXIMO_MB. Se revisa el contenido,
+    no solo la extensión."""
+
+    if not archivo:
+        raise ValidationError("Selecciona el PDF del acta firmada.")
+
+    maximo = settings.ACTA_FIRMADA_MAXIMO_MB
+
+    if not archivo.name.lower().endswith(".pdf"):
+        raise ValidationError("El acta firmada debe subirse en formato PDF.")
+
+    if archivo.size > maximo * 1024 * 1024:
+        raise ValidationError(f"El archivo supera el máximo de {maximo} MB.")
+
+    archivo.seek(0)
+    cabecera = archivo.read(5)
+    archivo.seek(0)
+
+    if cabecera != b"%PDF-":
+        raise ValidationError(
+            "El archivo no es un PDF válido. Escanea el acta y guárdala como PDF."
+        )
+
+
+def puede_subir_acta_seleccion(expediente):
+    return expediente.estado in ESTADOS_SUBIDA_ACTA_SELECCION
+
+
+def puede_subir_acta_grado(expediente):
+    return (
+        expediente.estado == "GRADUADO"
+        and ActaGrado.objects.filter(expediente=expediente).exists()
+    )
+
+
+@transaction.atomic
+def subir_acta_firmada(expediente, tipo, archivo, usuario):
+    """Guarda una nueva versión del acta firmada. Si ya había una, la
+    nueva pasa a ser la vigente y la anterior queda en el historial."""
+
+    expediente = _bloquear(expediente)
+
+    if tipo == ActaFirmada.SELECCION:
+        if not puede_subir_acta_seleccion(expediente):
+            raise ValidationError(
+                "El acta de selección firmada se sube antes de la "
+                "declaración de idoneidad."
+            )
+    elif tipo == ActaFirmada.GRADO:
+        if not puede_subir_acta_grado(expediente):
+            raise ValidationError(
+                "El acta de grado firmada se sube cuando el acta de "
+                "grado ya está registrada."
+            )
+    else:
+        raise ValidationError("Tipo de acta no válido.")
+
+    validar_pdf(archivo)
+
+    return ActaFirmada.objects.create(
+        expediente=expediente,
+        tipo=tipo,
+        archivo=archivo,
+        nombre_original=archivo.name[:255],
+        subida_por=usuario,
+    )
 
 
 CAMPOS_APTITUD = [

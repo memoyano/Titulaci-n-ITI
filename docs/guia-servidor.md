@@ -51,10 +51,10 @@ En la computadora que tiene la información que quiere conservar:
 
 1. Abra la carpeta del proyecto → `servidor`.
 2. Doble clic en **Respaldar base.bat**.
-3. Se crea un archivo `siget_iti_AAAAMMDD_HHMMSS.bak` en la carpeta `respaldos` del proyecto.
-4. Copie ese archivo al servidor (USB, carpeta compartida, etc.).
+3. Se crea un archivo `siget_iti_AAAAMMDD_HHMMSS.bak` en la carpeta `respaldos` del proyecto. Si ya hay actas firmadas subidas, se crea también `siget_iti_AAAAMMDD_HHMMSS.zip` con los PDF.
+4. Copie el `.bak` y su `.zip` (si existe) al servidor, juntos en la misma carpeta (USB, carpeta compartida, etc.). Al restaurar el `.bak`, el sistema usa el `.zip` que esté a su lado; sin él, las actas firmadas no pasan al servidor.
 
-> **Importante:** el archivo `.bak` contiene datos personales de estudiantes. No lo suba a GitHub ni lo comparta; la carpeta `respaldos` ya está excluida de Git.
+> **Importante:** los archivos `.bak` y `.zip` contienen datos personales de estudiantes. No lo suba a GitHub ni lo comparta; la carpeta `respaldos` ya está excluida de Git.
 
 Si esa computadora todavía no tiene la carpeta `servidor` (versión antigua), actualice primero el proyecto con `git pull`.
 
@@ -138,10 +138,12 @@ También funciona con el nombre de la computadora: `http://NOMBRE-DEL-EQUIPO:800
 | `SIGET_PUERTO` | Opcional (por defecto 8000) | Puerto de la aplicación; si lo cambia, vuelva a ejecutar el script del firewall |
 | `SIGET_EMAIL_*` | El instalador, si configura Gmail | Envío de correos |
 | `SIGET_RESPALDOS` | Opcional | Otra carpeta para los respaldos |
+| `SIGET_ARCHIVOS` | Opcional | Otra carpeta para las actas firmadas en PDF (por defecto `archivos` en el proyecto) |
 
 - Servidor web: **waitress** (8 hilos), escucha en todas las interfaces.
 - Archivos estáticos: **WhiteNoise**, desde la carpeta `staticfiles` que genera `collectstatic`.
 - Respaldos: `manage.py respaldar_base` y `manage.py restaurar_base archivo.bak`. SQL Server escribe con su propia cuenta de servicio, por eso el archivo pasa un momento por `C:\Users\Public\Documents\SIGET-ITI-temporal` y de inmediato se mueve a `respaldos`. Al restaurar, los archivos de datos se ubican en la carpeta de datos del SQL Server del servidor, aunque el `.bak` venga de otra computadora.
+- Actas firmadas: los PDF viven en la carpeta `archivos` (excluida de Git). Cada respaldo guarda un `.zip` de esa carpeta con el mismo nombre que el `.bak`; al restaurar, si el `.zip` está junto al `.bak`, reemplaza la carpeta `archivos` (las actas anteriores quedan en el `.zip` del respaldo `antes_de_restaurar_…`).
 - La aplicación usa **HTTP** dentro de la red local; no está pensada para exponerse a internet.
 
 ## 8. Problemas frecuentes

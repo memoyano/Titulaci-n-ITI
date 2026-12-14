@@ -113,12 +113,23 @@
 
         {% if permisos.verificar_aptitud and expediente.estado == "PLAN_APROBADO" %}
 
-            <a
-                href="{% url 'verificar_aptitud' expediente.id %}"
-                class="btn btn-primary mt-2"
-            >
-                Declarar idoneidad
-            </a>
+            {% if firmadas_seleccion %}
+
+                <a
+                    href="{% url 'verificar_aptitud' expediente.id %}"
+                    class="btn btn-primary mt-2"
+                >
+                    Declarar idoneidad
+                </a>
+
+            {% else %}
+
+                <button type="button" class="btn btn-primary mt-2" disabled
+                        title="Falta el acta de selección firmada">
+                    Declarar idoneidad
+                </button>
+
+            {% endif %}
 
         {% endif %}
 
@@ -144,6 +155,25 @@
     </div>
 </div>
 
+
+{# ===== Actas firmadas (PDF) ===== #}
+<div class="card border-0 shadow-sm mb-4" id="actas-firmadas">
+    <div class="card-body p-4">
+
+        <h5 class="mb-1">Actas firmadas</h5>
+        <p class="text-muted small mb-4">
+            Actas impresas, firmadas y escaneadas en PDF (máximo 5 MB).
+        </p>
+
+        {% include "partes/acta_firmada.html" with nombre="Acta de selección de opción" firmas="Firmas del estudiante y del coordinador de carrera." versiones=firmadas_seleccion puede_subir=subir_seleccion tipo="seleccion" obligatoria=seleccion_obligatoria %}
+
+        {% if acta %}
+            <hr>
+            {% include "partes/acta_firmada.html" with nombre="Acta de grado" firmas="Firmas del tribunal, del graduado y de la Secretaría." versiones=firmadas_grado puede_subir=subir_grado tipo="grado" obligatoria=False %}
+        {% endif %}
+
+    </div>
+</div>
 
 {% if expediente.etapa >= 5 %}
 

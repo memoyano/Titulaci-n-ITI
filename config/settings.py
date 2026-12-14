@@ -9,6 +9,8 @@ Entorno de desarrollo local.
 """
 
 import os
+import sys
+import tempfile
 
 from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
@@ -223,6 +225,22 @@ STATICFILES_DIRS = [
 
 # Destino de "manage.py collectstatic" en el servidor.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+
+# ==========================================
+# ARCHIVOS SUBIDOS (ACTAS FIRMADAS EN PDF)
+# ==========================================
+
+# No se publican con una URL directa: se descargan por una vista
+# que revisa quién puede ver el expediente. Por eso no hay MEDIA_URL.
+MEDIA_ROOT = Path(os.environ.get('SIGET_ARCHIVOS', BASE_DIR / 'archivos'))
+
+# Las pruebas automáticas escriben sus PDF en una carpeta temporal.
+if 'test' in sys.argv:
+    MEDIA_ROOT = Path(tempfile.gettempdir()) / 'siget_iti_pruebas_archivos'
+
+# Tamaño máximo de un acta firmada.
+ACTA_FIRMADA_MAXIMO_MB = 5
 
 
 # ==========================================

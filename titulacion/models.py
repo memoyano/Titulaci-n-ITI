@@ -414,6 +414,15 @@ class Expediente(models.Model):
     def nombre_etapa(self):
         return self.NOMBRES_ETAPA.get(self.etapa, "")
 
+    def acta_firmada(self, tipo):
+        """Versión vigente (la más reciente) del acta firmada de ese tipo."""
+
+        return self.actas_firmadas.filter(tipo=tipo).order_by("-fecha", "-id").first()
+
+    @property
+    def tiene_acta_seleccion_firmada(self):
+        return self.actas_firmadas.filter(tipo="SELECCION").exists()
+
     @property
     def finalizado(self):
         return not self.TRANSICIONES.get(self.estado)
@@ -660,6 +669,68 @@ class ActaGrado(models.Model):
 
     def __str__(self):
         return f"Acta de grado del expediente #{self.expediente_id}"
+
+
+# ==========================================
+# ACTAS FIRMADAS (PDF ESCANEADO)
+# ==========================================
+
+def ruta_acta_firmada(acta, nombre):
+    """actas_firmadas/<expediente>/<tipo>_<fecha>.pdf: el nombre lo pone
+    el sistema, no el usuario."""
+
+    return (
+        f"actas_firmadas/{acta.expediente_id}/"
+        f"{acta.tipo.lower()}_{timezone.now():%Y%m%d_%H%M%S}.pdf"
+    )
+
+
+class ActaFirmada(models.Model):
+    """Acta impresa, firmada y escaneada. Cada subida es un registro:
+    la más reciente es la vigente y las anteriores quedan como historial.
+
+    - Acta de selección de opción (etapa 2): la sube el estudiante y es
+      obligatoria para declarar la idoneidad.
+    - Acta de grado (etapa 8): la sube la Secretaría; es opcional."""
+
+    SELECCION = "SELECCION"
+    GRADO = "GRADO"
+
+    TIPOS = [
+        (SELECCION, "Acta de selección de opción"),
+        (GRADO, "Acta de grado"),
+    ]
+
+    expediente = models.ForeignKey(
+        Expediente,
+        on_delete=models.PROTECT,
+        related_name="actas_firmadas",
+    )
+
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+
+    archivo = models.FileField(upload_to=ruta_acta_firmada, max_length=255)
+
+    # Nombre con el que el usuario subió el archivo (solo informativo).
+    nombre_original = models.CharField(max_length=255, blank=True)
+
+    subida_por = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="actas_firmadas_subidas",
+    )
+
+    fecha = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Acta firmada"
+        verbose_name_plural = "Actas firmadas"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} firmada del expediente #{self.expediente_id}"
 
 
 # ==========================================

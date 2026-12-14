@@ -40,3 +40,11 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Base {nombre} restaurada desde {opciones['archivo']}."
         ))
+
+        if respaldos.zip_de(opciones["archivo"]).is_file():
+            self.stdout.write("Actas firmadas restauradas desde el .zip del respaldo.")
+        else:
+            self.stdout.write(
+                "El respaldo no trae .zip de actas firmadas: "
+                "los archivos actuales no se modificaron."
+            )

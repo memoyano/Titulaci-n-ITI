@@ -1,0 +1,78 @@
+{% comment %}
+    Una acta firmada dentro del detalle del expediente.
+    Recibe: nombre, firmas, versiones (la primera es la vigente),
+    puede_subir, tipo ("seleccion" o "grado") y obligatoria.
+{% endcomment %}
+{% with vigente=versiones.0 %}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h6 class="mb-0">{{ nombre }}</h6>
+    {% if vigente %}
+        <span class="badge bg-success">Subida</span>
+    {% elif obligatoria %}
+        <span class="badge bg-warning text-dark">Pendiente</span>
+    {% else %}
+        <span class="badge bg-secondary">Sin subir</span>
+    {% endif %}
+</div>
+
+<p class="small text-muted mb-2">{{ firmas }}</p>
+
+{% if vigente %}
+
+    <p class="mb-2">
+        <a href="{% url 'ver_acta_firmada' vigente.id %}" target="_blank" class="btn btn-sm btn-outline-primary">
+            Ver PDF firmado
+        </a>
+        <span class="small text-muted ms-2">
+            Subida el {{ vigente.fecha|date:"d/m/Y H:i" }}
+            {% if vigente.subida_por %}por {{ vigente.subida_por.get_full_name|default:vigente.subida_por.username }}{% endif %}
+        </span>
+    </p>
+
+    {% if versiones|length > 1 %}
+        <details class="small mb-2">
+            <summary>Versiones anteriores ({{ versiones|length|add:"-1" }})</summary>
+            <ul class="mb-0 mt-1">
+                {% for anterior in versiones|slice:"1:" %}
+                    <li>
+                        <a href="{% url 'ver_acta_firmada' anterior.id %}" target="_blank">{{ anterior.fecha|date:"d/m/Y H:i" }}</a>
+                        {% if anterior.subida_por %}· {{ anterior.subida_por.get_full_name|default:anterior.subida_por.username }}{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+
+{% elif obligatoria %}
+
+    <div class="alert alert-warning small py-2 mb-2">
+        {% if puede_subir %}
+            Imprime el acta, fírmala con el coordinador de carrera, escanéala
+            en PDF y súbela aquí. Sin ella, la Unidad de Titulación no puede
+            declarar tu idoneidad.
+        {% else %}
+            El estudiante aún no sube el acta firmada. Es obligatoria para
+            declarar la idoneidad.
+        {% endif %}
+    </div>
+
+{% endif %}
+
+{% if puede_subir %}
+
+    <form method="post" enctype="multipart/form-data"
+          action="{% url 'subir_acta_firmada' expediente.id tipo %}"
+          class="d-flex flex-wrap gap-2 align-items-center mt-2" style="max-width: 560px">
+        {% csrf_token %}
+        <input type="file" name="archivo" accept=".pdf,application/pdf"
+               class="form-control" required aria-label="PDF del acta firmada"
+               style="flex: 1 1 260px">
+        <button type="submit" class="btn btn-primary">
+            {% if vigente %}Reemplazar PDF{% else %}Subir acta firmada{% endif %}
+        </button>
+    </form>
+
+{% endif %}
+
+{% endwith %}

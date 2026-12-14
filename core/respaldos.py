@@ -5,6 +5,11 @@ servicio (NT Service\\MSSQL$SQLEXPRESS), que no tiene permiso sobre
 las carpetas del usuario. Por eso se usa una carpeta temporal en
 "Documentos públicos": el respaldo se escribe ahí y de inmediato se
 mueve a la carpeta "respaldos" del proyecto (y al restaurar, al revés).
+
+Las actas firmadas en PDF no están dentro de la base: viven en la
+carpeta "archivos" (MEDIA_ROOT). Cada respaldo guarda también un .zip
+de esa carpeta con el mismo nombre que el .bak, y la restauración lo
+usa si lo encuentra junto al .bak.
 """
 
 import os
@@ -108,12 +113,54 @@ def respaldar(conservar=30, prefijo="siget_iti"):
 
     shutil.move(str(temporal), str(destino))
 
+    respaldar_archivos(destino)
+
     if conservar:
         antiguos = sorted(CARPETA_RESPALDOS.glob(f"{prefijo}_*.bak"))
         for viejo in antiguos[:-conservar]:
             viejo.unlink()
+            viejo.with_suffix(".zip").unlink(missing_ok=True)
 
     return destino
+
+
+def zip_de(respaldo):
+    """Ruta del .zip de archivos que acompaña a un .bak."""
+
+    return Path(respaldo).with_suffix(".zip")
+
+
+def respaldar_archivos(respaldo):
+    """Comprime la carpeta de actas firmadas junto al .bak.
+    Devuelve la ruta del .zip, o None si no hay archivos."""
+
+    carpeta = Path(settings.MEDIA_ROOT)
+
+    if not carpeta.is_dir() or not any(carpeta.rglob("*")):
+        return None
+
+    base = str(zip_de(respaldo).with_suffix(""))
+    return Path(shutil.make_archive(base, "zip", root_dir=carpeta))
+
+
+def restaurar_archivos(respaldo):
+    """Reemplaza la carpeta de actas firmadas con el .zip que acompaña
+    al .bak. Si el respaldo no trae .zip, no toca los archivos."""
+
+    archivo_zip = zip_de(respaldo)
+
+    if not archivo_zip.is_file():
+        return False
+
+    carpeta = Path(settings.MEDIA_ROOT)
+
+    if carpeta.exists():
+        shutil.rmtree(carpeta)
+
+    carpeta.mkdir(parents=True, exist_ok=True)
+    shutil.unpack_archive(str(archivo_zip), str(carpeta), "zip")
+
+    return True
 
 
 def restaurar(archivo):
@@ -191,5 +238,9 @@ def restaurar(archivo):
                     )
     finally:
         temporal.unlink(missing_ok=True)
+
+    # La base ya quedó restaurada; ahora las actas firmadas.
+    # (El respaldo de seguridad ya guardó las actuales en su .zip.)
+    restaurar_archivos(archivo)
 
     return seguridad

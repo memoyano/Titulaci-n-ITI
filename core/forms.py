@@ -141,6 +141,17 @@ class InscripcionForm(forms.ModelForm):
 # ETAPA 3: TEMA DE TITULACIÓN (COORDINADOR)
 # ==========================================
 
+class ActaFirmadaForm(forms.Form):
+
+    archivo = forms.FileField(
+        label="PDF del acta firmada",
+        widget=forms.ClearableFileInput(attrs={
+            "accept": ".pdf,application/pdf",
+            "class": "form-control",
+        }),
+    )
+
+
 class TemaForm(forms.Form):
 
     tema = forms.CharField(

@@ -26,3 +26,8 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Respaldo creado: {destino} ({tamano:.1f} MB)"
         ))
+
+        archivos = respaldos.zip_de(destino)
+
+        if archivos.is_file():
+            self.stdout.write(f"Actas firmadas: {archivos}")

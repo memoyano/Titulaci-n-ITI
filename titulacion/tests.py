@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from titulacion import services
 from titulacion.models import (
+    ActaFirmada,
     Convocatoria,
     Estudiante,
     Expediente,
@@ -38,11 +39,26 @@ def crear_expediente(modalidad="PIG", estado="OPCION_SELECCIONADA"):
         fecha_fin=date(2026, 12, 31),
     )
 
-    return Expediente.objects.create(
+    expediente = Expediente.objects.create(
         estudiante=estudiante,
         convocatoria=convocatoria,
         modalidad=modalidad,
         estado=estado,
+    )
+
+    # Desde PLAN_APROBADO el estudiante ya subió su acta firmada.
+    if estado != "OPCION_SELECCIONADA":
+        con_acta_seleccion(expediente)
+
+    return expediente
+
+
+def con_acta_seleccion(expediente):
+
+    return ActaFirmada.objects.create(
+        expediente=expediente,
+        tipo=ActaFirmada.SELECCION,
+        archivo=f"actas_firmadas/{expediente.id}/seleccion_prueba.pdf",
     )
 
 
@@ -742,3 +758,109 @@ class EtapasFlujoV2Tests(TestCase):
 
         expediente.refresh_from_db()
         self.assertEqual(expediente.estado, "REPROBADO")
+
+
+# ==========================================
+# ACTAS FIRMADAS
+# ==========================================
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+from titulacion.models import ActaGrado
+from titulacion.pdf_simple import pdf_de_texto
+
+
+def pdf_subido(nombre="acta.pdf", contenido=None):
+    return SimpleUploadedFile(
+        nombre,
+        contenido if contenido is not None else pdf_de_texto(["Acta firmada"]),
+        content_type="application/pdf",
+    )
+
+
+class ActasFirmadasServiciosTests(TestCase):
+
+    def test_sin_acta_de_seleccion_no_se_declara_idoneidad(self):
+
+        expediente = crear_expediente()
+        expediente.estado = "PLAN_APROBADO"
+        expediente.save()
+
+        with self.assertRaisesMessage(ValidationError, "acta de selección firmada"):
+            services.declarar_idoneidad(expediente, TODO_CUMPLIDO, None)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "PLAN_APROBADO")
+
+    def test_subir_acta_de_seleccion_y_reemplazarla(self):
+
+        expediente = crear_expediente()
+
+        primera = services.subir_acta_firmada(
+            expediente, ActaFirmada.SELECCION, pdf_subido("v1.pdf"), None
+        )
+        segunda = services.subir_acta_firmada(
+            expediente, ActaFirmada.SELECCION, pdf_subido("v2.pdf"), None
+        )
+
+        self.assertEqual(expediente.actas_firmadas.count(), 2)
+        self.assertEqual(expediente.acta_firmada(ActaFirmada.SELECCION), segunda)
+        self.assertNotEqual(primera.archivo.name, "")
+        self.assertTrue(segunda.archivo.name.endswith(".pdf"))
+        self.assertEqual(segunda.nombre_original, "v2.pdf")
+
+    def test_solo_acepta_pdf(self):
+
+        expediente = crear_expediente()
+
+        for archivo in (
+            pdf_subido("foto.jpg"),
+            pdf_subido("falso.pdf", b"no soy un pdf"),
+        ):
+            with self.assertRaises(ValidationError):
+                services.subir_acta_firmada(
+                    expediente, ActaFirmada.SELECCION, archivo, None
+                )
+
+        self.assertFalse(expediente.actas_firmadas.exists())
+
+    @override_settings(ACTA_FIRMADA_MAXIMO_MB=0)
+    def test_rechaza_archivo_mas_grande_que_el_maximo(self):
+
+        expediente = crear_expediente()
+
+        with self.assertRaisesMessage(ValidationError, "máximo"):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.SELECCION, pdf_subido(), None
+            )
+
+    def test_acta_de_seleccion_no_se_cambia_despues_de_la_idoneidad(self):
+
+        expediente = crear_expediente(estado="IDONEO")
+
+        with self.assertRaises(ValidationError):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.SELECCION, pdf_subido(), None
+            )
+
+    def test_acta_de_grado_solo_con_el_acta_registrada(self):
+
+        expediente = crear_expediente(estado="DEFENSA_PROGRAMADA")
+
+        with self.assertRaises(ValidationError):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.GRADO, pdf_subido(), None
+            )
+
+        expediente.estado = "GRADUADO"
+        expediente.save()
+        ActaGrado.objects.create(
+            expediente=expediente, nota_malla=9, nota_trabajo=9,
+            nota_defensa=9, nota_grado=9,
+        )
+
+        acta = services.subir_acta_firmada(
+            expediente, ActaFirmada.GRADO, pdf_subido(), None
+        )
+        self.assertEqual(expediente.acta_firmada(ActaFirmada.GRADO), acta)

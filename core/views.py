@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.forms import (
+    ActaFirmadaForm,
     ConvocatoriaForm,
     InscripcionForm,
     TemaForm,
@@ -20,6 +21,8 @@ from core.permisos import (
     puede_consultar_expedientes,
     puede_gestionar_convocatorias,
     puede_registrar_tema,
+    puede_subir_acta_grado,
+    puede_subir_acta_seleccion,
     puede_verificar_aptitud,
 )
 from core.etapas_views import acciones_disponibles
@@ -466,7 +469,9 @@ def inscribir_estudiante(request):
 
                 messages.success(
                     request,
-                    "Inscripción registrada correctamente."
+                    "Inscripción registrada correctamente. Imprime el acta de "
+                    "selección, fírmala con el coordinador de carrera y "
+                    "súbela en PDF desde el detalle del expediente."
                 )
 
                 return redirect("expedientes")
@@ -511,11 +516,32 @@ def detalle_expediente(request, expediente_id):
             "No tienes permisos para consultar este expediente."
         )
 
+    acta = getattr(expediente, "acta_grado", None)
+
+    firmadas = list(
+        expediente.actas_firmadas.select_related("subida_por")
+    )
+
     context = {
         "titulo": "Detalle del expediente",
         "expediente": expediente,
         "acciones": acciones_disponibles(request.user, expediente),
-        "acta": getattr(expediente, "acta_grado", None),
+        "acta": acta,
+        # Listas de versiones: la primera es la vigente.
+        "firmadas_seleccion": [a for a in firmadas if a.tipo == "SELECCION"],
+        "firmadas_grado": [a for a in firmadas if a.tipo == "GRADO"],
+        # Solo es obligatoria mientras se espera la idoneidad; los
+        # expedientes que ya pasaron esa etapa no la exigen.
+        "seleccion_obligatoria": services.puede_subir_acta_seleccion(expediente),
+        "subir_seleccion": (
+            puede_subir_acta_seleccion(request.user, expediente)
+            and services.puede_subir_acta_seleccion(expediente)
+        ),
+        "subir_grado": (
+            puede_subir_acta_grado(request.user)
+            and services.puede_subir_acta_grado(expediente)
+        ),
+        "formulario_acta": ActaFirmadaForm(),
         "historial": expediente.historial.select_related(
             "usuario"
         ).prefetch_related("correos"),
@@ -665,6 +691,19 @@ def verificar_aptitud(request, expediente_id):
             request,
             "La idoneidad se declara cuando el plan está "
             "aprobado y todavía no se ha declarado."
+        )
+
+        return redirect(
+            "detalle_expediente",
+            expediente_id=expediente.id
+        )
+
+    if not expediente.tiene_acta_seleccion_firmada:
+
+        messages.warning(
+            request,
+            "Falta el acta de selección firmada. El estudiante debe "
+            "subirla antes de que se declare la idoneidad."
         )
 
         return redirect(

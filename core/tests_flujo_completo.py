@@ -5,12 +5,14 @@ estudiante hasta el acta de grado, para PIG y para Complexivo."""
 from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from titulacion.models import ActaGrado, Expediente
+from titulacion.models import ActaFirmada, ActaGrado, Expediente
+from titulacion.pdf_simple import pdf_de_texto
 
 
 def cedula_con_verificador(nueve_digitos):
@@ -76,6 +78,25 @@ class FlujoCompletoTests(TestCase):
             self.fail(f"{url} no se guardó: {respuesta.status_code} {errores} {mensajes}")
 
         return respuesta
+
+    def subir_acta(self, expediente, tipo):
+
+        archivo = SimpleUploadedFile(
+            f"acta_{tipo}.pdf",
+            pdf_de_texto([f"Acta de {tipo} firmada"]),
+            content_type="application/pdf",
+        )
+        self.enviar(
+            reverse("subir_acta_firmada", args=[expediente.id, tipo]),
+            {"archivo": archivo},
+        )
+
+        acta = expediente.acta_firmada(tipo.upper())
+        self.assertIsNotNone(acta)
+        respuesta = self.client.get(reverse("ver_acta_firmada", args=[acta.id]))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta["Content-Type"], "application/pdf")
+        self.assertTrue(b"".join(respuesta.streaming_content).startswith(b"%PDF-"))
 
     def ver(self, url):
 
@@ -155,6 +176,9 @@ class FlujoCompletoTests(TestCase):
             "Plan aprobado en Emprendimiento 1" if modalidad == "PIG" else "",
         )
         self.ver(reverse("acta_seleccion", args=[expediente.id]))
+
+        # Imprime el acta, la firma con el coordinador y la sube en PDF.
+        self.subir_acta(expediente, "seleccion")
         return expediente
 
     def plan_e_idoneidad(self, expediente):
@@ -208,6 +232,9 @@ class FlujoCompletoTests(TestCase):
 
         respuesta = self.ver(reverse("acta_grado", args=[expediente.id]))
         self.assertContains(respuesta, presidente.last_name)
+
+        # La Secretaría sube el acta de grado firmada (opcional).
+        self.subir_acta(expediente, "grado")
         return ActaGrado.objects.get(expediente=expediente)
 
     # ------------------------------------------------------------

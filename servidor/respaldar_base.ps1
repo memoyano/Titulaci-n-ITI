@@ -30,9 +30,10 @@ Ejecutar-Django respaldar_base --conservar 30
 
 if (-not $Silencioso) {
     Write-Host ""
-    Escribir-Info "Para llevarlo al servidor, copie ese archivo .bak (USB, carpeta"
-    Escribir-Info "compartida, etc.) y en el servidor arrástrelo sobre 'Restaurar base.bat'."
-    Escribir-Aviso "El archivo contiene datos personales de estudiantes: guárdelo con cuidado."
+    Escribir-Info "Para llevarlo al servidor, copie ese archivo .bak y, si aparece, el .zip"
+    Escribir-Info "del mismo nombre (actas firmadas) a la misma carpeta (USB, carpeta"
+    Escribir-Info "compartida, etc.). En el servidor arrastre el .bak sobre 'Restaurar base.bat'."
+    Escribir-Aviso "Los archivos contienen datos personales de estudiantes: guárdelos con cuidado."
     Write-Host ""
     Read-Host "Presione Enter para cerrar" | Out-Null
 }

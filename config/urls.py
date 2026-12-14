@@ -25,7 +25,12 @@ from core.tutores_views import (
     mis_tutorias,
 )
 
-from core.actas_views import acta_grado, acta_seleccion
+from core.actas_views import (
+    acta_grado,
+    acta_seleccion,
+    subir_acta_firmada,
+    ver_acta_firmada,
+)
 from core.reportes_views import reporte_seguimiento
 from core.cuentas_views import (
     cambiar_clave,
@@ -187,6 +192,20 @@ urlpatterns = [
         "expedientes/<int:expediente_id>/acta-grado/",
         acta_grado,
         name="acta_grado",
+    ),
+
+    # Actas firmadas en PDF: el estudiante sube la de selección y la
+    # Secretaría la de grado. Se descargan revisando permisos.
+    path(
+        "expedientes/<int:expediente_id>/actas-firmadas/<slug:tipo>/",
+        subir_acta_firmada,
+        name="subir_acta_firmada",
+    ),
+
+    path(
+        "actas-firmadas/<int:acta_id>/",
+        ver_acta_firmada,
+        name="ver_acta_firmada",
     ),
 
     # Etapas 5 a 8: una pantalla por acción (ver core/etapas_views.py).

@@ -1,11 +1,13 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
 from titulacion.models import (
+    ActaFirmada,
     ActaGrado,
     AsignacionTutor,
     Convocatoria,
@@ -16,6 +18,8 @@ from titulacion.models import (
     PerfilDocente,
     VerificacionAptitud,
 )
+from titulacion.pdf_simple import pdf_de_texto
+
 from titulacion.services import sumar_meses
 
 
@@ -139,6 +143,9 @@ class Command(BaseCommand):
         VerificacionAptitud.objects.filter(expediente__in=expedientes).delete()
         AsignacionTutor.objects.filter(expediente__in=expedientes).delete()
         ActaGrado.objects.filter(expediente__in=expedientes).delete()
+        for firmada in ActaFirmada.objects.filter(expediente__in=expedientes):
+            firmada.archivo.delete(save=False)
+            firmada.delete()
         expedientes.delete()
 
         Estudiante.objects.filter(
@@ -233,6 +240,23 @@ class Command(BaseCommand):
             "PLAN_APROBADO",
             usuario=self.coordinador,
             observacion="Plan aprobado por el Coordinador.",
+        )
+
+        # Acta de selección firmada (necesaria para la idoneidad).
+        acta = ActaFirmada(
+            expediente=expediente,
+            tipo=ActaFirmada.SELECCION,
+            nombre_original="acta_seleccion_firmada.pdf",
+            subida_por=estudiante.usuario,
+        )
+        acta.archivo.save(
+            "acta.pdf",
+            ContentFile(pdf_de_texto([
+                "ACTA DE SELECCION DE LA OPCION DE TITULACION",
+                f"Expediente #{expediente.id} - DEMOSTRACION",
+                f"{estudiante.nombres} {estudiante.apellidos}",
+                "Firmas: estudiante y coordinador de carrera",
+            ])),
         )
 
         if estado == "PLAN_APROBADO":
