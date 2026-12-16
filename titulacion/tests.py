@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from titulacion import services
 from titulacion.models import (
+    ActaFirmada,
     Convocatoria,
     Estudiante,
     Expediente,
@@ -38,11 +39,26 @@ def crear_expediente(modalidad="PIG", estado="OPCION_SELECCIONADA"):
         fecha_fin=date(2026, 12, 31),
     )
 
-    return Expediente.objects.create(
+    expediente = Expediente.objects.create(
         estudiante=estudiante,
         convocatoria=convocatoria,
         modalidad=modalidad,
         estado=estado,
+    )
+
+    # Desde PLAN_APROBADO el estudiante ya subió su acta firmada.
+    if estado != "OPCION_SELECCIONADA":
+        con_acta_seleccion(expediente)
+
+    return expediente
+
+
+def con_acta_seleccion(expediente):
+
+    return ActaFirmada.objects.create(
+        expediente=expediente,
+        tipo=ActaFirmada.SELECCION,
+        archivo=f"actas_firmadas/{expediente.id}/seleccion_prueba.pdf",
     )
 
 
@@ -110,7 +126,6 @@ class TransicionesExpedienteTests(TestCase):
     def test_finales_sin_exito_cierran_el_proceso(self):
 
         casos = [
-            ("OPCION_SELECCIONADA", "PIG", "PLAN_NEGADO"),
             ("PLAN_APROBADO", "PIG", "NO_IDONEO"),
             ("PRORROGA_2", "PIG", "REPROBADO"),
             ("EN_DESARROLLO", "PIG", "REPROBADO"),
@@ -220,26 +235,112 @@ class ServiciosTests(TestCase):
                 "PIG",
             )
 
-    def test_resultado_del_plan_exige_tema(self):
+    def test_pig_se_inscribe_con_su_plan_aprobado(self):
 
         expediente = crear_expediente()
+        convocatoria = Convocatoria.objects.create(
+            nombre="Abierta PIG",
+            fecha_inicio=date(2000, 1, 1),
+            fecha_fin=date(2100, 12, 31),
+            activa=True,
+        )
+
+        nuevo = services.inscribir_estudiante(
+            expediente.estudiante,
+            convocatoria,
+            "PIG",
+            "  App de prácticas  ",
+        )
+
+        self.assertEqual(nuevo.estado, "PLAN_APROBADO")
+        self.assertEqual(nuevo.tema, "App de prácticas")
+        self.assertEqual(
+            list(nuevo.historial.order_by("id").values_list(
+                "estado_nuevo", "observacion"
+            )),
+            [
+                ("OPCION_SELECCIONADA", "Selección de la opción de titulación."),
+                ("PLAN_APROBADO", services.OBSERVACION_PLAN_PIG),
+            ],
+        )
+
+    def test_pig_sin_tema_no_se_inscribe(self):
+
+        expediente = crear_expediente()
+        convocatoria = Convocatoria.objects.create(
+            nombre="Abierta PIG",
+            fecha_inicio=date(2000, 1, 1),
+            fecha_fin=date(2100, 12, 31),
+            activa=True,
+        )
 
         with self.assertRaises(ValidationError):
-            services.registrar_resultado_plan(
-                expediente, "  ", True, None
+            services.inscribir_estudiante(
+                expediente.estudiante, convocatoria, "PIG", "   "
             )
+
+        self.assertEqual(
+            Expediente.objects.filter(
+                estudiante=expediente.estudiante
+            ).count(),
+            1,
+        )
+
+    def test_el_plan_no_se_puede_negar(self):
+
+        self.assertNotIn("PLAN_NEGADO", dict(Expediente.ESTADOS))
+        self.assertEqual(
+            Expediente.TRANSICIONES["OPCION_SELECCIONADA"],
+            ["PLAN_APROBADO"],
+        )
+
+    def test_registrar_tema_exige_tema(self):
+
+        expediente = crear_expediente(modalidad="COMPLEXIVO")
+
+        with self.assertRaises(ValidationError):
+            services.registrar_tema(expediente, "  ", None)
 
         expediente.refresh_from_db()
         self.assertEqual(expediente.estado, "OPCION_SELECCIONADA")
 
-    def test_resultado_del_plan_guarda_tema_y_estado(self):
+    def test_tema_del_complexivo_deja_el_plan_aprobado(self):
 
-        expediente = services.registrar_resultado_plan(
-            crear_expediente(), "Sistema de titulación", False, None
+        expediente = services.registrar_tema(
+            crear_expediente(modalidad="COMPLEXIVO"),
+            "Caso práctico de redes",
+            None,
         )
 
-        self.assertEqual(expediente.tema, "Sistema de titulación")
-        self.assertEqual(expediente.estado, "PLAN_NEGADO")
+        self.assertEqual(expediente.tema, "Caso práctico de redes")
+        self.assertEqual(expediente.estado, "PLAN_APROBADO")
+
+    def test_corregir_tema_no_cambia_el_estado(self):
+
+        expediente = crear_expediente(estado="IDONEO")
+        expediente.tema = "Sitema web"
+        expediente.save()
+        historial = expediente.historial.count()
+
+        services.registrar_tema(expediente, "Sistema web", None)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.tema, "Sistema web")
+        self.assertEqual(expediente.estado, "IDONEO")
+        self.assertEqual(expediente.historial.count(), historial)
+        self.assertIn("Antes: «Sitema web»", expediente.observaciones)
+
+    def test_no_se_corrige_tema_de_proceso_terminado(self):
+
+        expediente = crear_expediente(estado="GRADUADO")
+        expediente.tema = "Tema final"
+        expediente.save()
+
+        with self.assertRaises(ValidationError):
+            services.registrar_tema(expediente, "Otro", None)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.tema, "Tema final")
 
     def test_idoneidad_solo_con_plan_aprobado(self):
 
@@ -276,8 +377,8 @@ class NotificacionesTests(TestCase):
         expediente = crear_expediente()
 
         with self.captureOnCommitCallbacks(execute=True):
-            services.registrar_resultado_plan(
-                expediente, "Sistema de titulación", True, None
+            services.registrar_tema(
+                expediente, "Sistema de titulación", None
             )
 
         self.assertEqual(len(mail.outbox), 1)
@@ -300,8 +401,8 @@ class NotificacionesTests(TestCase):
 
         with self.captureOnCommitCallbacks(execute=True):
             with self.assertRaises(ValidationError):
-                services.registrar_resultado_plan(
-                    expediente, "", True, None
+                services.registrar_tema(
+                    expediente, "", None
                 )
 
         self.assertEqual(len(mail.outbox), 0)
@@ -339,8 +440,8 @@ class NotificacionesTests(TestCase):
             side_effect=OSError("Servidor de correo caído"),
         ):
             with self.captureOnCommitCallbacks(execute=True):
-                services.registrar_resultado_plan(
-                    expediente, "Tema", True, None
+                services.registrar_tema(
+                    expediente, "Tema", None
                 )
 
         expediente.refresh_from_db()
@@ -359,8 +460,8 @@ class NotificacionesTests(TestCase):
         expediente.estudiante.save()
 
         with self.captureOnCommitCallbacks(execute=True):
-            services.registrar_resultado_plan(
-                expediente, "Tema", False, None
+            services.registrar_tema(
+                expediente, "Tema", None
             )
 
         self.assertEqual(len(mail.outbox), 0)
@@ -657,3 +758,109 @@ class EtapasFlujoV2Tests(TestCase):
 
         expediente.refresh_from_db()
         self.assertEqual(expediente.estado, "REPROBADO")
+
+
+# ==========================================
+# ACTAS FIRMADAS
+# ==========================================
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+from titulacion.models import ActaGrado
+from titulacion.pdf_simple import pdf_de_texto
+
+
+def pdf_subido(nombre="acta.pdf", contenido=None):
+    return SimpleUploadedFile(
+        nombre,
+        contenido if contenido is not None else pdf_de_texto(["Acta firmada"]),
+        content_type="application/pdf",
+    )
+
+
+class ActasFirmadasServiciosTests(TestCase):
+
+    def test_sin_acta_de_seleccion_no_se_declara_idoneidad(self):
+
+        expediente = crear_expediente()
+        expediente.estado = "PLAN_APROBADO"
+        expediente.save()
+
+        with self.assertRaisesMessage(ValidationError, "acta de selección firmada"):
+            services.declarar_idoneidad(expediente, TODO_CUMPLIDO, None)
+
+        expediente.refresh_from_db()
+        self.assertEqual(expediente.estado, "PLAN_APROBADO")
+
+    def test_subir_acta_de_seleccion_y_reemplazarla(self):
+
+        expediente = crear_expediente()
+
+        primera = services.subir_acta_firmada(
+            expediente, ActaFirmada.SELECCION, pdf_subido("v1.pdf"), None
+        )
+        segunda = services.subir_acta_firmada(
+            expediente, ActaFirmada.SELECCION, pdf_subido("v2.pdf"), None
+        )
+
+        self.assertEqual(expediente.actas_firmadas.count(), 2)
+        self.assertEqual(expediente.acta_firmada(ActaFirmada.SELECCION), segunda)
+        self.assertNotEqual(primera.archivo.name, "")
+        self.assertTrue(segunda.archivo.name.endswith(".pdf"))
+        self.assertEqual(segunda.nombre_original, "v2.pdf")
+
+    def test_solo_acepta_pdf(self):
+
+        expediente = crear_expediente()
+
+        for archivo in (
+            pdf_subido("foto.jpg"),
+            pdf_subido("falso.pdf", b"no soy un pdf"),
+        ):
+            with self.assertRaises(ValidationError):
+                services.subir_acta_firmada(
+                    expediente, ActaFirmada.SELECCION, archivo, None
+                )
+
+        self.assertFalse(expediente.actas_firmadas.exists())
+
+    @override_settings(ACTA_FIRMADA_MAXIMO_MB=0)
+    def test_rechaza_archivo_mas_grande_que_el_maximo(self):
+
+        expediente = crear_expediente()
+
+        with self.assertRaisesMessage(ValidationError, "máximo"):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.SELECCION, pdf_subido(), None
+            )
+
+    def test_acta_de_seleccion_no_se_cambia_despues_de_la_idoneidad(self):
+
+        expediente = crear_expediente(estado="IDONEO")
+
+        with self.assertRaises(ValidationError):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.SELECCION, pdf_subido(), None
+            )
+
+    def test_acta_de_grado_solo_con_el_acta_registrada(self):
+
+        expediente = crear_expediente(estado="DEFENSA_PROGRAMADA")
+
+        with self.assertRaises(ValidationError):
+            services.subir_acta_firmada(
+                expediente, ActaFirmada.GRADO, pdf_subido(), None
+            )
+
+        expediente.estado = "GRADUADO"
+        expediente.save()
+        ActaGrado.objects.create(
+            expediente=expediente, nota_malla=9, nota_trabajo=9,
+            nota_defensa=9, nota_grado=9,
+        )
+
+        acta = services.subir_acta_firmada(
+            expediente, ActaFirmada.GRADO, pdf_subido(), None
+        )
+        self.assertEqual(expediente.acta_firmada(ActaFirmada.GRADO), acta)

@@ -14,7 +14,7 @@ from core.views import (
     lista_expedientes,
     inscribir_estudiante,
     detalle_expediente,
-    registrar_resultado_plan,
+    registrar_tema,
     verificar_aptitud,
 )
 
@@ -25,7 +25,12 @@ from core.tutores_views import (
     mis_tutorias,
 )
 
-from core.actas_views import acta_grado, acta_seleccion
+from core.actas_views import (
+    acta_grado,
+    acta_seleccion,
+    subir_acta_firmada,
+    ver_acta_firmada,
+)
 from core.reportes_views import reporte_seguimiento
 from core.cuentas_views import (
     cambiar_clave,
@@ -155,11 +160,11 @@ urlpatterns = [
         name="detalle_expediente",
     ),
 
-    # Etapa 3: el Coordinador registra el resultado del plan.
+    # Etapa 3: el Coordinador registra el tema del Complexivo o corrige temas.
     path(
-        "expedientes/<int:expediente_id>/resultado-plan/",
-        registrar_resultado_plan,
-        name="registrar_resultado_plan",
+        "expedientes/<int:expediente_id>/tema/",
+        registrar_tema,
+        name="registrar_tema",
     ),
 
     # Etapa 4: la Unidad de Titulación declara la idoneidad.
@@ -187,6 +192,20 @@ urlpatterns = [
         "expedientes/<int:expediente_id>/acta-grado/",
         acta_grado,
         name="acta_grado",
+    ),
+
+    # Actas firmadas en PDF: el estudiante sube la de selección y la
+    # Secretaría la de grado. Se descargan revisando permisos.
+    path(
+        "expedientes/<int:expediente_id>/actas-firmadas/<slug:tipo>/",
+        subir_acta_firmada,
+        name="subir_acta_firmada",
+    ),
+
+    path(
+        "actas-firmadas/<int:acta_id>/",
+        ver_acta_firmada,
+        name="ver_acta_firmada",
     ),
 
     # Etapas 5 a 8: una pantalla por acción (ver core/etapas_views.py).

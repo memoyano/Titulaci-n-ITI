@@ -30,8 +30,8 @@ def permisos_usuario(request):
             "consultar_expedientes": (
                 permisos.puede_consultar_expedientes(usuario)
             ),
-            "registrar_plan": (
-                permisos.puede_registrar_resultado_plan(usuario)
+            "registrar_tema": (
+                permisos.puede_registrar_tema(usuario)
             ),
             "verificar_aptitud": (
                 permisos.puede_verificar_aptitud(usuario)

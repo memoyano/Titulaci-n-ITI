@@ -136,9 +136,10 @@ class Expediente(models.Model):
         # Etapa 2: selección de opción de titulación
         ("OPCION_SELECCIONADA", "Opción de titulación seleccionada"),
 
-        # Etapa 3: registro de tema de titulación
+        # Etapa 3: registro de tema de titulación. El plan llega
+        # aprobado: en el PIG viene de Emprendimiento 1 y en el
+        # Complexivo el instituto asigna el tema. No se niega.
         ("PLAN_APROBADO", "Plan aprobado"),
-        ("PLAN_NEGADO", "Plan negado"),
 
         # Etapa 4: declaración de idoneidad
         ("IDONEO", "Idóneo"),
@@ -172,7 +173,7 @@ class Expediente(models.Model):
     # Cambios de estado permitidos desde cada estado.
     # Cualquier cambio que no esté aquí es rechazado.
     TRANSICIONES = {
-        "OPCION_SELECCIONADA": ["PLAN_APROBADO", "PLAN_NEGADO"],
+        "OPCION_SELECCIONADA": ["PLAN_APROBADO"],
         "PLAN_APROBADO": ["IDONEO", "NO_IDONEO"],
         "IDONEO": [
             "EN_DESARROLLO",
@@ -189,7 +190,6 @@ class Expediente(models.Model):
         "TEORICO_APROBADO": ["ASESOR_ASIGNADO"],
         "ASESOR_ASIGNADO": ["DEFENSA_PROGRAMADA"],
         "DEFENSA_PROGRAMADA": ["GRADUADO"],
-        "PLAN_NEGADO": [],
         "NO_IDONEO": [],
         "REPROBADO": [],
         "GRADUADO": [],
@@ -213,7 +213,6 @@ class Expediente(models.Model):
 
     # Estados en los que el proceso termina sin graduarse.
     FINALES_SIN_EXITO = {
-        "PLAN_NEGADO",
         "NO_IDONEO",
         "REPROBADO",
     }
@@ -225,7 +224,6 @@ class Expediente(models.Model):
     ETAPA_POR_ESTADO = {
         "OPCION_SELECCIONADA": 2,
         "PLAN_APROBADO": 3,
-        "PLAN_NEGADO": 3,
         "IDONEO": 4,
         "NO_IDONEO": 4,
         "EN_DESARROLLO": 5,
@@ -285,7 +283,10 @@ class Expediente(models.Model):
 
     observaciones = models.TextField(blank=True)
 
-    # Lo registra el Coordinador de carrera al aprobar el plan.
+    # PIG: lo escribe el estudiante al inscribirse (plan aprobado
+    # en Emprendimiento 1). Complexivo: lo registra el Coordinador
+    # con el tema que asigna el instituto. El Coordinador puede
+    # corregirlo mientras el proceso no termine.
     tema = models.CharField(
         max_length=300,
         blank=True,
@@ -412,6 +413,15 @@ class Expediente(models.Model):
     @property
     def nombre_etapa(self):
         return self.NOMBRES_ETAPA.get(self.etapa, "")
+
+    def acta_firmada(self, tipo):
+        """Versión vigente (la más reciente) del acta firmada de ese tipo."""
+
+        return self.actas_firmadas.filter(tipo=tipo).order_by("-fecha", "-id").first()
+
+    @property
+    def tiene_acta_seleccion_firmada(self):
+        return self.actas_firmadas.filter(tipo="SELECCION").exists()
 
     @property
     def finalizado(self):
@@ -659,6 +669,68 @@ class ActaGrado(models.Model):
 
     def __str__(self):
         return f"Acta de grado del expediente #{self.expediente_id}"
+
+
+# ==========================================
+# ACTAS FIRMADAS (PDF ESCANEADO)
+# ==========================================
+
+def ruta_acta_firmada(acta, nombre):
+    """actas_firmadas/<expediente>/<tipo>_<fecha>.pdf: el nombre lo pone
+    el sistema, no el usuario."""
+
+    return (
+        f"actas_firmadas/{acta.expediente_id}/"
+        f"{acta.tipo.lower()}_{timezone.now():%Y%m%d_%H%M%S}.pdf"
+    )
+
+
+class ActaFirmada(models.Model):
+    """Acta impresa, firmada y escaneada. Cada subida es un registro:
+    la más reciente es la vigente y las anteriores quedan como historial.
+
+    - Acta de selección de opción (etapa 2): la sube el estudiante y es
+      obligatoria para declarar la idoneidad.
+    - Acta de grado (etapa 8): la sube la Secretaría; es opcional."""
+
+    SELECCION = "SELECCION"
+    GRADO = "GRADO"
+
+    TIPOS = [
+        (SELECCION, "Acta de selección de opción"),
+        (GRADO, "Acta de grado"),
+    ]
+
+    expediente = models.ForeignKey(
+        Expediente,
+        on_delete=models.PROTECT,
+        related_name="actas_firmadas",
+    )
+
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+
+    archivo = models.FileField(upload_to=ruta_acta_firmada, max_length=255)
+
+    # Nombre con el que el usuario subió el archivo (solo informativo).
+    nombre_original = models.CharField(max_length=255, blank=True)
+
+    subida_por = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="actas_firmadas_subidas",
+    )
+
+    fecha = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Acta firmada"
+        verbose_name_plural = "Actas firmadas"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} firmada del expediente #{self.expediente_id}"
 
 
 # ==========================================

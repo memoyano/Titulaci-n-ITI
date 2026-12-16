@@ -7,9 +7,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.forms import (
+    ActaFirmadaForm,
     ConvocatoriaForm,
     InscripcionForm,
-    ResultadoPlanForm,
+    TemaForm,
     AptitudForm,
 )
 from core.permisos import (
@@ -19,7 +20,9 @@ from core.permisos import (
     puede_consultar_estudiantes,
     puede_consultar_expedientes,
     puede_gestionar_convocatorias,
-    puede_registrar_resultado_plan,
+    puede_registrar_tema,
+    puede_subir_acta_grado,
+    puede_subir_acta_seleccion,
     puede_verificar_aptitud,
 )
 from core.etapas_views import acciones_disponibles
@@ -455,6 +458,7 @@ def inscribir_estudiante(request):
                     estudiante,
                     formulario.cleaned_data["convocatoria"],
                     formulario.cleaned_data["modalidad"],
+                    formulario.cleaned_data["tema"],
                 )
 
             except ValidationError as error:
@@ -465,7 +469,9 @@ def inscribir_estudiante(request):
 
                 messages.success(
                     request,
-                    "Inscripción registrada correctamente."
+                    "Inscripción registrada correctamente. Imprime el acta de "
+                    "selección, fírmala con el coordinador de carrera y "
+                    "súbela en PDF desde el detalle del expediente."
                 )
 
                 return redirect("expedientes")
@@ -510,11 +516,32 @@ def detalle_expediente(request, expediente_id):
             "No tienes permisos para consultar este expediente."
         )
 
+    acta = getattr(expediente, "acta_grado", None)
+
+    firmadas = list(
+        expediente.actas_firmadas.select_related("subida_por")
+    )
+
     context = {
         "titulo": "Detalle del expediente",
         "expediente": expediente,
         "acciones": acciones_disponibles(request.user, expediente),
-        "acta": getattr(expediente, "acta_grado", None),
+        "acta": acta,
+        # Listas de versiones: la primera es la vigente.
+        "firmadas_seleccion": [a for a in firmadas if a.tipo == "SELECCION"],
+        "firmadas_grado": [a for a in firmadas if a.tipo == "GRADO"],
+        # Solo es obligatoria mientras se espera la idoneidad; los
+        # expedientes que ya pasaron esa etapa no la exigen.
+        "seleccion_obligatoria": services.puede_subir_acta_seleccion(expediente),
+        "subir_seleccion": (
+            puede_subir_acta_seleccion(request.user, expediente)
+            and services.puede_subir_acta_seleccion(expediente)
+        ),
+        "subir_grado": (
+            puede_subir_acta_grado(request.user)
+            and services.puede_subir_acta_grado(expediente)
+        ),
+        "formulario_acta": ActaFirmadaForm(),
         "historial": expediente.historial.select_related(
             "usuario"
         ).prefetch_related("correos"),
@@ -528,16 +555,17 @@ def detalle_expediente(request, expediente_id):
 
 
 # ==========================================
-# ETAPA 3: RESULTADO DEL PLAN (COORDINADOR)
+# ETAPA 3: TEMA DE TITULACIÓN (COORDINADOR)
 # ==========================================
 
 @login_required
-def registrar_resultado_plan(request, expediente_id):
+def registrar_tema(request, expediente_id):
+    """Registra el tema que el instituto asigna al Complexivo o
+    corrige un tema ya registrado. El plan nunca se niega."""
 
-    if not puede_registrar_resultado_plan(request.user):
+    if not puede_registrar_tema(request.user):
         raise PermissionDenied(
-            "Solo el Coordinador de carrera registra "
-            "el resultado del plan."
+            "Solo el Coordinador de carrera registra o corrige el tema."
         )
 
     expediente = get_object_or_404(
@@ -548,11 +576,12 @@ def registrar_resultado_plan(request, expediente_id):
         pk=expediente_id
     )
 
-    if expediente.estado != "OPCION_SELECCIONADA":
+    if expediente.finalizado:
 
         messages.info(
             request,
-            "El resultado del plan ya fue registrado."
+            "El proceso de este expediente ya terminó; "
+            "no se puede cambiar el tema."
         )
 
         return redirect(
@@ -560,21 +589,20 @@ def registrar_resultado_plan(request, expediente_id):
             expediente_id=expediente.id
         )
 
+    registra = expediente.estado == "OPCION_SELECCIONADA"
+
     if request.method == "POST":
 
-        formulario = ResultadoPlanForm(request.POST)
+        formulario = TemaForm(request.POST)
 
         if formulario.is_valid():
 
             try:
 
-                services.registrar_resultado_plan(
+                services.registrar_tema(
                     expediente,
                     formulario.cleaned_data["tema"],
-                    formulario.cleaned_data["resultado"]
-                    == "PLAN_APROBADO",
                     request.user,
-                    formulario.cleaned_data["observacion"],
                 )
 
             except ValidationError as error:
@@ -585,7 +613,8 @@ def registrar_resultado_plan(request, expediente_id):
 
                 messages.success(
                     request,
-                    "Resultado del plan registrado correctamente."
+                    "Tema registrado. El plan quedó aprobado."
+                    if registra else "Tema corregido."
                 )
 
                 return redirect(
@@ -595,20 +624,38 @@ def registrar_resultado_plan(request, expediente_id):
 
     else:
 
-        formulario = ResultadoPlanForm(
+        formulario = TemaForm(
             initial={"tema": expediente.tema}
         )
 
+    if registra and expediente.modalidad == "COMPLEXIVO":
+        titulo = "Registrar tema asignado"
+        subtitulo = (
+            "Etapa 3 · Registro de tema de titulación. Escribe el tema "
+            "que el instituto asignó al estudiante. Al guardarlo, el "
+            "plan queda aprobado y sigue la declaración de idoneidad."
+        )
+    elif registra:
+        titulo = "Registrar tema del plan"
+        subtitulo = (
+            "Etapa 3 · Registro de tema de titulación. Escribe el tema "
+            "del plan aprobado en Emprendimiento 1. Al guardarlo, el "
+            "plan queda aprobado y sigue la declaración de idoneidad."
+        )
+    else:
+        titulo = "Corregir tema"
+        subtitulo = (
+            "Corrige el tema registrado (por ejemplo, un error de "
+            "escritura). El estado del expediente no cambia; la "
+            "corrección queda anotada en las observaciones."
+        )
+
     context = {
-        "titulo": "Resultado del plan",
-        "subtitulo": (
-            "Etapa 3 · Registro de tema de titulación. "
-            "Registra el tema y si el plan fue aprobado o negado. "
-            "Si se niega, el proceso termina en esta convocatoria."
-        ),
+        "titulo": titulo,
+        "subtitulo": subtitulo,
         "expediente": expediente,
         "formulario": formulario,
-        "texto_boton": "Guardar resultado del plan",
+        "texto_boton": "Guardar tema",
     }
 
     return render(
@@ -644,6 +691,19 @@ def verificar_aptitud(request, expediente_id):
             request,
             "La idoneidad se declara cuando el plan está "
             "aprobado y todavía no se ha declarado."
+        )
+
+        return redirect(
+            "detalle_expediente",
+            expediente_id=expediente.id
+        )
+
+    if not expediente.tiene_acta_seleccion_firmada:
+
+        messages.warning(
+            request,
+            "Falta el acta de selección firmada. El estudiante debe "
+            "subirla antes de que se declare la idoneidad."
         )
 
         return redirect(

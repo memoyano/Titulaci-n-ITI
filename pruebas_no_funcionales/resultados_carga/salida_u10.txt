@@ -1,0 +1,41 @@
+[2026-11-29 17:43:11,139] LBEDSIAOlivares/INFO/locust.main: Starting Locust 2.47.0
+[2026-11-29 17:43:11,178] LBEDSIAOlivares/INFO/locust.main: Run time limit set to 90 seconds
+[2026-11-29 17:43:11,180] LBEDSIAOlivares/INFO/locust.runners: Ramping to 10 users at a rate of 5.00 per second
+[2026-11-29 17:43:12,189] LBEDSIAOlivares/INFO/locust.runners: All users spawned: {"Administrativo": 2, "Docente": 2, "Estudiante": 6} (10 total users)
+[2026-11-29 17:44:39,922] LBEDSIAOlivares/INFO/locust.main: --run-time limit reached, shutting down
+[2026-11-29 17:44:40,535] LBEDSIAOlivares/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      /                                                                                133     0(0.00%) |     97      41     287     90 |    1.49        0.00
+GET      /convocatorias/                                                                   10     0(0.00%) |     84      48     207     70 |    0.11        0.00
+GET      /estudiantes/                                                                      2     0(0.00%) |    138     109     168    168 |    0.02        0.00
+GET      /expedientes/                                                                    138     0(0.00%) |     98      39     247     88 |    1.55        0.00
+GET      /expedientes/[id]/                                                                21     0(0.00%) |     98      55     197     99 |    0.24        0.00
+GET      /expedientes/[id]/ (propio)                                                      123     0(0.00%) |    117      50     548     92 |    1.38        0.00
+GET      /login/ [GET]                                                                     10     0(0.00%) |     24      14      50     22 |    0.11        0.00
+POST     /login/ [POST]                                                                    10     0(0.00%) |   1606    1241    1911   1600 |    0.11        0.00
+GET      /reportes/seguimiento/                                                             6     0(0.00%) |    100      74     153    100 |    0.07        0.00
+GET      /reportes/seguimiento/ [CSV]                                                       5     0(0.00%) |     48      35      62     52 |    0.06        0.00
+GET      /sesion/mantener/                                                                 31     0(0.00%) |     48      17     105     48 |    0.35        0.00
+GET      /tutores/mis-tutorias/                                                            50     0(0.00%) |    100      54     205     85 |    0.56        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                       539     0(0.00%) |    125      14    1911     87 |    6.04        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      /                                                                                      90    100    110    120    150    170    210    220    290    290    290    133
+GET      /convocatorias/                                                                        70     90     91     96    210    210    210    210    210    210    210     10
+GET      /estudiantes/                                                                         170    170    170    170    170    170    170    170    170    170    170      2
+GET      /expedientes/                                                                          88    100    110    120    170    200    230    230    250    250    250    138
+GET      /expedientes/[id]/                                                                     99    100    110    110    130    140    200    200    200    200    200     21
+GET      /expedientes/[id]/ (propio)                                                            92    120    140    160    210    240    330    350    550    550    550    123
+GET      /login/ [GET]                                                                          22     27     28     29     51     51     51     51     51     51     51     10
+POST     /login/ [POST]                                                                       1600   1800   1800   1800   1900   1900   1900   1900   1900   1900   1900     10
+GET      /reportes/seguimiento/                                                                100    100    110    110    150    150    150    150    150    150    150      6
+GET      /reportes/seguimiento/ [CSV]                                                           52     56     56     63     63     63     63     63     63     63     63      5
+GET      /sesion/mantener/                                                                      48     59     63     66     84     99    110    110    110    110    110     31
+GET      /tutores/mis-tutorias/                                                                 85    100    120    150    180    200    210    210    210    210    210     50
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             87    100    120    130    180    210    550   1600   1900   1900   1900    539
+

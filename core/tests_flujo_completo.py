@@ -5,12 +5,14 @@ estudiante hasta el acta de grado, para PIG y para Complexivo."""
 from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from titulacion.models import ActaGrado, Expediente
+from titulacion.models import ActaFirmada, ActaGrado, Expediente
+from titulacion.pdf_simple import pdf_de_texto
 
 
 def cedula_con_verificador(nueve_digitos):
@@ -77,6 +79,25 @@ class FlujoCompletoTests(TestCase):
 
         return respuesta
 
+    def subir_acta(self, expediente, tipo):
+
+        archivo = SimpleUploadedFile(
+            f"acta_{tipo}.pdf",
+            pdf_de_texto([f"Acta de {tipo} firmada"]),
+            content_type="application/pdf",
+        )
+        self.enviar(
+            reverse("subir_acta_firmada", args=[expediente.id, tipo]),
+            {"archivo": archivo},
+        )
+
+        acta = expediente.acta_firmada(tipo.upper())
+        self.assertIsNotNone(acta)
+        respuesta = self.client.get(reverse("ver_acta_firmada", args=[acta.id]))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta["Content-Type"], "application/pdf")
+        self.assertTrue(b"".join(respuesta.streaming_content).startswith(b"%PDF-"))
+
     def ver(self, url):
 
         respuesta = self.client.get(url)
@@ -140,22 +161,36 @@ class FlujoCompletoTests(TestCase):
         self.enviar(reverse("inscribir_estudiante"), {
             "convocatoria": self.convocatoria_id,
             "modalidad": modalidad,
+            "tema": "Plan aprobado en Emprendimiento 1",
         })
 
+        # PIG: el plan llega aprobado desde Emprendimiento 1.
+        # Complexivo: espera el tema que asigna el instituto.
         expediente = Expediente.objects.get(estudiante__cedula=cedula)
-        self.assertEqual(expediente.estado, "OPCION_SELECCIONADA")
+        self.assertEqual(
+            expediente.estado,
+            "PLAN_APROBADO" if modalidad == "PIG" else "OPCION_SELECCIONADA",
+        )
+        self.assertEqual(
+            expediente.tema,
+            "Plan aprobado en Emprendimiento 1" if modalidad == "PIG" else "",
+        )
         self.ver(reverse("acta_seleccion", args=[expediente.id]))
+
+        # Imprime el acta, la firma con el coordinador y la sube en PDF.
+        self.subir_acta(expediente, "seleccion")
         return expediente
 
     def plan_e_idoneidad(self, expediente):
 
         self.entrar("coordinador")
         self.ver(reverse("detalle_expediente", args=[expediente.id]))
-        self.enviar(reverse("registrar_resultado_plan", args=[expediente.id]), {
-            "tema": "Sistema de prueba",
-            "resultado": "PLAN_APROBADO",
-            "observacion": "",
-        })
+
+        if expediente.modalidad == "COMPLEXIVO":
+            self.ver(reverse("registrar_tema", args=[expediente.id]))
+            self.enviar(reverse("registrar_tema", args=[expediente.id]), {
+                "tema": "Tema asignado por el instituto",
+            })
 
         self.entrar("titulacion")
         self.enviar(reverse("verificar_aptitud", args=[expediente.id]), {
@@ -197,6 +232,9 @@ class FlujoCompletoTests(TestCase):
 
         respuesta = self.ver(reverse("acta_grado", args=[expediente.id]))
         self.assertContains(respuesta, presidente.last_name)
+
+        # La Secretaría sube el acta de grado firmada (opcional).
+        self.subir_acta(expediente, "grado")
         return ActaGrado.objects.get(expediente=expediente)
 
     # ------------------------------------------------------------

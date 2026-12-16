@@ -41,21 +41,17 @@ MENSAJES = {
     "OPCION_SELECCIONADA": (
         "Selección de opción de titulación",
         "Usted se registró en la convocatoria de titulación "
-        "{convocatoria} y seleccionó la opción {modalidad}. Puede "
-        "imprimir el acta de selección de la opción de titulación "
-        "desde el sistema.",
+        "{convocatoria} y seleccionó la opción {modalidad}. Imprima "
+        "el acta de selección de la opción de titulación, fírmela "
+        "con el coordinador de carrera y súbala en PDF desde el "
+        "sistema: es necesaria para la declaración de idoneidad.",
     ),
     "PLAN_APROBADO": (
         "Plan aprobado",
-        "El Coordinador de carrera aprobó su plan con el tema "
+        "Su plan quedó registrado como aprobado con el tema "
         "«{tema}». El siguiente paso es la declaración de "
-        "idoneidad por la Unidad de Titulación.",
-    ),
-    "PLAN_NEGADO": (
-        "Plan negado",
-        "El Coordinador de carrera registró su plan como negado. "
-        "Su proceso de titulación termina en la convocatoria "
-        "{convocatoria}.",
+        "idoneidad por la Unidad de Titulación; para hacerla, el "
+        "acta de selección firmada debe estar subida en el sistema.",
     ),
     "IDONEO": (
         "Declaración de idoneidad: idóneo",

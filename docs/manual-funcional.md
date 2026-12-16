@@ -8,7 +8,7 @@
 | --- | --- |
 | Sistema | SIGET-ITI — Sistema de Gestión del Proceso de Titulación del Instituto Tecnológico Internacional Universitario (ITI) |
 | Documento | Manual Funcional / Manual de Usuario |
-| Versión del documento | 1.0 |
+| Versión del documento | 1.2 |
 | Fecha | 27/11/2026 |
 | Área responsable | Equipo de desarrollo del componente práctico (Anaís Olivares y Cornelio Williams) |
 | Dueña del proceso | Unidad de Titulación del ITI, representada por la docente asesora |
@@ -20,6 +20,8 @@
 
 | Versión | Fecha | Responsable | Descripción |
 | --- | --- | --- | --- |
+| 1.2 | 13/12/2026 | Equipo de desarrollo | Actas firmadas en PDF: el estudiante sube el acta de selección firmada (obligatoria para la declaración de idoneidad) y la Secretaría sube el acta de grado firmada (opcional). |
+| 1.1 | 11/12/2026 | Equipo de desarrollo | El plan llega aprobado y ya no se niega: en el PIG el estudiante escribe al inscribirse el tema aprobado en Emprendimiento 1; en el Complexivo el Coordinador registra el tema que asigna el instituto. El Coordinador puede corregir un tema. Botón con forma de ojo para ver la contraseña. |
 | 1.0 | 27/11/2026 | Equipo de desarrollo | Flujo v2 de 8 etapas (asesorías del 25/10 y 03/11): registro del estudiante, declaración de idoneidad, fecha límite y prórrogas, examen teórico y asesor del Complexivo, lectores, tribunal, acta de grado, actas imprimibles y reporte de seguimiento. |
 | 0.2 | 17/10/2026 | Equipo de desarrollo | Control de nivel ≥ 3 en la inscripción; la aptitud se decide con la lista de requisitos. |
 | 0.1 | 17/10/2026 | Equipo de desarrollo | Primera versión: inscripción, resultado del plan, aptitud y asignación de tutor. |
@@ -34,11 +36,11 @@ Lo usan seis tipos de usuario:
 
 | Rol | Qué hace en el sistema |
 | --- | --- |
-| Estudiante | Se registra, elige su opción de titulación, propone tutor y consulta su expediente y sus actas |
-| Coordinador de carrera | Registra el tema y el resultado del plan |
+| Estudiante | Se registra, elige su opción de titulación, sube el acta de selección firmada, propone tutor y consulta su expediente y sus actas |
+| Coordinador de carrera | Registra el tema del Complexivo y corrige temas |
 | Unidad de Titulación | Gestiona convocatorias y docentes, declara la idoneidad, asigna tutor, asesor, lectores y tribunal, registra notas del teórico y prórrogas |
 | Docente | Como tutor califica el proyecto; como lector registra su nota; ve sus expedientes asignados |
-| Secretaría de carrera | Registra las notas finales y genera el acta de grado |
+| Secretaría de carrera | Registra las notas finales, genera el acta de grado y sube el acta de grado firmada |
 | Administrador | Tiene todos los permisos |
 
 ## 4. Objetivo
@@ -52,8 +54,8 @@ El sistema cubre las 8 etapas del diagrama de flujo de titulación v2 aprobado p
 | Etapa | Qué se hace en el sistema | Quién |
 | --- | --- | --- |
 | 1. Registro en la convocatoria | El estudiante crea su cuenta desde la pantalla de inicio | Estudiante |
-| 2. Selección de opción | Elige Proyecto Integrador de Grado (PIG) o Examen Complexivo; imprime el acta de selección | Estudiante |
-| 3. Registro de tema | Tema y resultado del plan (aprobado o negado) | Coordinador |
+| 2. Selección de opción | Elige Proyecto Integrador de Grado (PIG) o Examen Complexivo; imprime el acta de selección y la sube firmada en PDF | Estudiante |
+| 3. Registro de tema | El plan llega aprobado: PIG desde Emprendimiento 1 (el estudiante escribe el tema al inscribirse); Complexivo con el tema que asigna el instituto (lo registra el Coordinador). No se niega | Estudiante (PIG) y Coordinador (Complexivo) |
 | 4. Declaración de idoneidad | Lista de requisitos que decide idóneo o no idóneo | Unidad de Titulación |
 | 5. Responsable y fecha | PIG: tutor y fecha límite (6 meses), hasta 2 prórrogas de 3 meses. Complexivo: nota del teórico (2 oportunidades) y asesor con fecha | Unidad de Titulación |
 | 6. Lectores y calificaciones (PIG) | Nota del tutor, asignación de 2 lectores y sus notas | Tutor, Unidad, Lectores |
@@ -64,7 +66,7 @@ Además: reporte de seguimiento por etapa con descarga para Excel, historial del
 
 Fuera del alcance, por decisión de la dueña del proceso:
 
-- Carga de archivos (acta firmada, documento de tesis, rúbricas). Solo se registra la nota final de cada rúbrica.
+- Carga de otros archivos (documento de tesis, rúbricas). Solo se registra la nota final de cada rúbrica. Las únicas cargas son las dos actas firmadas en PDF (F-04 y F-18).
 - Bitácora de tutorías.
 - Emisión de títulos y registro en el sistema nacional.
 - Conexión con los sistemas académicos del ITI: los requisitos de idoneidad se comprueban fuera del sistema.
@@ -143,7 +145,7 @@ Al pie del menú está **Cerrar sesión**.
 | Color | Significado | Ejemplo |
 | --- | --- | --- |
 | Verde | La acción se guardó | «Asesor asignado.» |
-| Celeste | Información | «El resultado del plan ya fue registrado.» |
+| Celeste | Información | «El proceso de este expediente ya terminó; no se puede cambiar el tema.» |
 | Amarillo | Advertencia; no se completó | «Ya existe una solicitud para este expediente.» |
 | Rojo | Error que impide continuar | «La fecha límite de entrega venció…» |
 
@@ -153,9 +155,8 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 | Etapa | Estado | Qué significa |
 | --- | --- | --- |
-| 2 | Opción de titulación seleccionada | Se inscribió y eligió PIG o Complexivo; espera el resultado del plan |
-| 3 | Plan aprobado | El Coordinador aprobó el plan y registró el tema |
-| 3 | Plan negado | Fin del proceso en esta convocatoria |
+| 2 | Opción de titulación seleccionada | Se inscribió en el Complexivo; espera el tema que asigna el instituto |
+| 3 | Plan aprobado | PIG: desde la inscripción (plan aprobado en Emprendimiento 1). Complexivo: cuando el Coordinador registra el tema |
 | 4 | Idóneo | Cumple los requisitos |
 | 4 | No idóneo | No cumple; fin del proceso |
 | 5 (PIG) | En desarrollo con tutor | Tiene tutor y fecha límite de entrega |
@@ -174,7 +175,7 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 ### F-01 Panel de control
 
-**Quién:** todos los usuarios. Muestra cuatro tarjetas: Estudiantes registrados, Expedientes activos, Procesos aprobados (graduados) y Pendientes de revisión (esperan resultado del plan o idoneidad).
+**Quién:** todos los usuarios. Muestra cuatro tarjetas: Estudiantes registrados, Expedientes activos, Procesos aprobados (graduados) y Pendientes de revisión (Complexivo esperando su tema o expedientes esperando la idoneidad).
 
 ### F-02 Registro del estudiante (etapa 1)
 
@@ -217,15 +218,21 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 
 1. Pulse **Mis expedientes** → **+ Nueva inscripción**.
 2. Elija la **Convocatoria** y la **Modalidad de titulación** (PIG o Examen Complexivo).
-3. Pulse **Confirmar inscripción**.
+3. Solo si elige **PIG**, aparece **Tema de tu plan aprobado**: escriba el tema tal como quedó aprobado en la asignatura Emprendimiento 1 (obligatorio).
+4. Pulse **Confirmar inscripción**.
 
-**Resultado:** expediente en **Opción de titulación seleccionada** y correo de confirmación.
+**Resultado:**
+- **PIG:** el expediente queda en **Plan aprobado** con su tema (el historial anota «Plan aprobado en la asignatura Emprendimiento 1.») y sigue la declaración de idoneidad.
+- **Examen Complexivo:** el expediente queda en **Opción de titulación seleccionada** hasta que el Coordinador registre el tema asignado por el instituto.
+
+En ambos casos el estudiante recibe correo.
 
 | Mensaje | Significado |
 | --- | --- |
 | La titulación se inicia desde tercer nivel… | El estudiante está en nivel 1 o 2 |
 | Ya tienes una inscripción en esta convocatoria. | Inscripción duplicada |
 | La convocatoria ya no está disponible para inscripciones. | Se cerró mientras llenaba el formulario |
+| Escribe el tema de tu plan aprobado en Emprendimiento 1. | Eligió PIG sin escribir el tema |
 
 ### F-04 Acta de selección de opción
 
@@ -234,6 +241,25 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 1. Abra el expediente con **Ver detalle**.
 2. Pulse **Acta de selección de opción**. Se abre en una pestaña nueva con los datos del estudiante, la convocatoria, la opción elegida y las líneas de firma.
 3. Pulse **Imprimir / Guardar PDF**.
+
+#### Subir el acta firmada (Estudiante, obligatoria)
+
+El acta tiene dos firmas: la del estudiante y la del coordinador de carrera. **Sin el acta firmada en el sistema, la Unidad de Titulación no puede declarar la idoneidad.**
+
+1. Imprima el acta y fírmela junto con el coordinador de carrera.
+2. Escanéela y guárdela como **PDF** (máximo **5 MB**).
+3. En el detalle del expediente, tarjeta **Actas firmadas**, pulse **Seleccionar archivo**, elija el PDF y pulse **Subir acta firmada**.
+
+**Resultado:** el acta aparece como **Subida** con el botón **Ver PDF firmado**, la fecha y quién la subió. Puede reemplazarla (**Reemplazar PDF**) mientras no se declare la idoneidad; las versiones anteriores quedan en **Versiones anteriores**. Después de la idoneidad ya no se cambia.
+
+**Quién ve el PDF:** el propio estudiante y el personal que consulta expedientes (Coordinador, Titulación, Secretaría) y los docentes del expediente. Otro estudiante no puede abrirlo.
+
+| Mensaje | Significado |
+| --- | --- |
+| El acta firmada debe subirse en formato PDF. | El archivo no termina en .pdf |
+| El archivo no es un PDF válido… | El archivo tiene extensión .pdf pero no es un PDF (por ejemplo, una foto renombrada) |
+| El archivo supera el máximo de 5 MB. | Escanee con menor resolución o en blanco y negro |
+| El acta de selección firmada se sube antes de la declaración de idoneidad. | La idoneidad ya fue declarada |
 
 ### F-05 Convocatorias
 
@@ -247,7 +273,7 @@ La etiqueta del estado es vino mientras el proceso avanza, verde cuando el estud
 ### F-06 Consultar estudiantes y expedientes
 
 - **Estudiantes:** tabla con cédula, nombre, carrera, modalidad y estado.
-- **Expedientes:** filtros por Estado, Modalidad y Convocatoria. Cada fila tiene **Ver detalle**; según el rol aparecen también **Resultado del plan** o **Declarar idoneidad**.
+- **Expedientes:** filtros por Estado, Modalidad y Convocatoria. Cada fila tiene **Ver detalle**; según el rol aparecen también **Registrar tema** o **Declarar idoneidad**.
 
 ### F-07 Detalle del expediente
 
@@ -255,19 +281,28 @@ Muestra la información general (estudiante, convocatoria, modalidad, estado, et
 
 Los botones de acción aparecen solo cuando el rol del usuario y el estado del expediente lo permiten. Así, cada persona ve únicamente lo que le toca hacer en ese momento.
 
-### F-08 Resultado del plan (etapa 3)
+### F-08 Tema de titulación (etapa 3)
 
-**Quién:** Coordinador. **Precondición:** expediente en Opción de titulación seleccionada.
+El plan **no se aprueba ni se niega en la aplicación**: en el PIG ya viene aprobado de Emprendimiento 1 y en el Complexivo el tema lo asigna el instituto.
 
-1. Pulse **Registrar resultado del plan**.
-2. Escriba el **Tema** (obligatorio), elija **Aprobado** o **Negado** y, si desea, una observación.
-3. Pulse **Guardar resultado del plan**.
+**Registrar el tema del Complexivo.** Quién: Coordinador. Precondición: expediente en Opción de titulación seleccionada.
 
-**Resultado:** Plan aprobado o Plan negado (fin del proceso), con correo al estudiante.
+1. Pulse **Registrar tema asignado** (en el detalle) o **Registrar tema** (en la lista de expedientes).
+2. Escriba el **Tema del trabajo de titulación** (obligatorio).
+3. Pulse **Guardar tema**.
+
+**Resultado:** Plan aprobado, con correo al estudiante; sigue la declaración de idoneidad.
+
+**Corregir un tema** (por ejemplo, un error de escritura del estudiante). Quién: Coordinador. Precondición: el expediente tiene tema y su proceso no terminó.
+
+1. En el detalle, pulse **Corregir tema**.
+2. Cambie el texto y pulse **Guardar tema**.
+
+**Resultado:** el tema cambia, el estado no. En **Observaciones administrativas** queda la fecha, quién lo corrigió y el tema anterior.
 
 ### F-09 Declaración de idoneidad (etapa 4)
 
-**Quién:** Unidad de Titulación. **Precondición:** Plan aprobado.
+**Quién:** Unidad de Titulación. **Precondición:** Plan aprobado y **acta de selección firmada subida** por el estudiante (F-04). Mientras falte, el botón **Declarar idoneidad** aparece deshabilitado y la tarjeta **Actas firmadas** indica que está pendiente.
 
 1. Pulse **Declarar idoneidad**.
 2. Marque los requisitos que cumple: malla cumplida hasta el primer módulo de cuarto nivel, prácticas preprofesionales, vinculación con la sociedad, certificación de idioma A2, sin deudas. Las horas de prácticas y de vinculación son informativas.
@@ -346,6 +381,10 @@ Pulse **Tribunal y fecha de defensa**, elija **Presidente**, **Vocal 1** y opcio
 
 **Resultado:** la **nota de grado** es el promedio de las tres notas. El expediente pasa a **Graduado** y el estudiante recibe un correo. El acta muestra las tres notas, la nota de grado y el tribunal con sus firmas.
 
+#### Subir el acta de grado firmada (Secretaría, opcional)
+
+Cuando el acta esté firmada por el tribunal, el graduado y la Secretaría, escanéela en **PDF** (máximo 5 MB) y súbala en la tarjeta **Actas firmadas** del expediente con **Subir acta firmada**. Es un respaldo: el estudiante queda graduado aunque no se suba. Se puede reemplazar y las versiones anteriores quedan guardadas.
+
 | Mensaje | Significado |
 | --- | --- |
 | El acta se registra en la fecha de defensa… | Aún no llega el día de la defensa |
@@ -388,7 +427,7 @@ Cada cambio de estado queda en el historial y envía un correo. El sistema recha
 
 **Examen Complexivo:** idóneo → examen teórico (dos oportunidades) → asesor del componente práctico → tribunal → acta de grado.
 
-**Terminan el proceso:** plan negado, no idóneo, cualquier nota menor a 7 (tutor, lector o segunda oportunidad del teórico) y vencer la segunda prórroga sin entrega.
+**Terminan el proceso:** no idóneo, cualquier nota menor a 7 (tutor, lector o segunda oportunidad del teórico) y vencer la segunda prórroga sin entrega.
 
 **Nota mínima:** 7 sobre 10 en todas las calificaciones.
 
@@ -397,15 +436,15 @@ Cada cambio de estado queda en el historial y envía un correo. El sistema recha
 | Código | Actor | Objetivo | Funciones |
 | --- | --- | --- | --- |
 | CU-001 | Unidad de Titulación | Abrir una convocatoria | F-05 |
-| CU-002 | Estudiante | Registrarse y elegir su opción | F-02, F-03, F-04 |
-| CU-003 | Coordinador | Registrar tema y resultado del plan | F-08 |
+| CU-002 | Estudiante | Registrarse, elegir su opción y subir el acta de selección firmada | F-02, F-03, F-04 |
+| CU-003 | Coordinador | Registrar el tema del Complexivo y corregir temas | F-08 |
 | CU-004 | Unidad de Titulación | Declarar la idoneidad | F-09 |
 | CU-005 | Estudiante y Unidad | Proponer y asignar tutor con fecha límite | F-10, F-11 |
 | CU-006 | Unidad de Titulación | Registrar prórrogas o reprobado por plazo | F-12 |
 | CU-007 | Unidad de Titulación | Registrar el examen teórico y el asesor | F-13, F-14 |
 | CU-008 | Tutor, Unidad y Lectores | Calificar el proyecto | F-15, F-16 |
 | CU-009 | Unidad de Titulación | Registrar tribunal y fecha de defensa | F-17 |
-| CU-010 | Secretaría | Registrar el acta de grado | F-18 |
+| CU-010 | Secretaría | Registrar el acta de grado y subirla firmada | F-18 |
 | CU-011 | Coordinador, Titulación, Secretaría | Consultar el avance | F-20 |
 
 Cada caso sigue los pasos de su función. Los flujos alternativos son los resultados que terminan el proceso (sección 10) y los mensajes de error de cada función.
@@ -417,6 +456,8 @@ Cada caso sigue los pasos de su función. Los flujos alternativos son los result
 | No aparece el formulario de registro | No hay convocatoria abierta y vigente | Titulación debe abrirla (F-05) |
 | No aparece «+ Nueva inscripción» | Nivel 1 o 2, ya inscrito o sin convocatoria vigente | Revise nivel y fechas |
 | No aparece un botón de acción en el expediente | El estado no corresponde o el rol no es el responsable | Revise la etapa en la sección 10 |
+| «Declarar idoneidad» aparece deshabilitado | Falta el acta de selección firmada | El estudiante la sube en el detalle del expediente (F-04) |
+| El estudiante ya no puede subir el acta de selección | La idoneidad ya se declaró | Si hay que corregirla, contacte a soporte técnico |
 | La Secretaría no ve «Acta de grado» | El expediente no tiene tribunal | Titulación registra el tribunal (F-17) |
 | La Secretaría no puede guardar el acta | Aún no es la fecha de defensa | Registre el acta el día de la defensa o después |
 | El tutor no puede poner la nota | Venció la fecha límite | Titulación registra una prórroga |
@@ -438,7 +479,7 @@ Cada caso sigue los pasos de su función. Los flujos alternativos son los result
 
 **¿Dónde veo mis actas?** En **Mis expedientes** → **Ver detalle**: **Acta de selección de opción** siempre; **Imprimir acta de grado** cuando se haya registrado.
 
-**¿Tengo que subir documentos?** No. El sistema no maneja archivos.
+**¿Tengo que subir documentos?** Solo uno: el **acta de selección de opción firmada**, en PDF de hasta 5 MB (F-04). Sin ella no se puede declarar su idoneidad. El acta de grado firmada la sube la Secretaría.
 
 ## 14. Buenas prácticas
 

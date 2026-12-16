@@ -6,13 +6,21 @@ Se muestran como páginas A4; el navegador las imprime o
 las guarda como PDF.
 """
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from core.permisos import puede_ver_expediente
-from titulacion.models import ActaGrado, Expediente
+from core.forms import ActaFirmadaForm
+from core.permisos import (
+    puede_subir_acta_grado,
+    puede_subir_acta_seleccion,
+    puede_ver_expediente,
+)
+from titulacion import services
+from titulacion.models import ActaFirmada, ActaGrado, Expediente
 
 
 def _expediente_visible(request, expediente_id):
@@ -85,3 +93,89 @@ def acta_grado(request, expediente_id):
             .order_by("id")
         ],
     })
+
+
+# ==========================================
+# ACTAS FIRMADAS (PDF)
+# ==========================================
+
+# Tipo de acta en la URL -> tipo en la base de datos.
+TIPOS_ACTA = {
+    "seleccion": ActaFirmada.SELECCION,
+    "grado": ActaFirmada.GRADO,
+}
+
+
+@login_required
+@require_POST
+def subir_acta_firmada(request, expediente_id, tipo):
+
+    if tipo not in TIPOS_ACTA:
+        raise Http404("Tipo de acta no válido.")
+
+    expediente = _expediente_visible(request, expediente_id)
+
+    permitido = (
+        puede_subir_acta_seleccion(request.user, expediente)
+        if tipo == "seleccion"
+        else puede_subir_acta_grado(request.user)
+    )
+
+    if not permitido:
+        raise PermissionDenied(
+            "No tienes permisos para subir esta acta."
+        )
+
+    formulario = ActaFirmadaForm(request.POST, request.FILES)
+
+    if not formulario.is_valid():
+        messages.error(request, "Selecciona el PDF del acta firmada.")
+
+    else:
+
+        try:
+            services.subir_acta_firmada(
+                expediente,
+                TIPOS_ACTA[tipo],
+                formulario.cleaned_data["archivo"],
+                request.user,
+            )
+
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+
+        else:
+            messages.success(request, "Acta firmada subida correctamente.")
+
+    return redirect("detalle_expediente", expediente_id=expediente.id)
+
+
+@login_required
+def ver_acta_firmada(request, acta_id):
+    """Entrega el PDF solo a quien puede ver el expediente."""
+
+    acta = get_object_or_404(
+        ActaFirmada.objects.select_related("expediente__estudiante"),
+        pk=acta_id,
+    )
+
+    if not puede_ver_expediente(request.user, acta.expediente):
+        raise PermissionDenied(
+            "No tienes permisos para consultar este expediente."
+        )
+
+    try:
+        contenido = acta.archivo.open("rb")
+    except FileNotFoundError:
+        raise Http404("No se encontró el archivo del acta.")
+
+    nombre = (
+        f"acta_{acta.tipo.lower()}_firmada_expediente_"
+        f"{acta.expediente_id}_{acta.fecha:%Y%m%d}.pdf"
+    )
+
+    return FileResponse(
+        contenido,
+        content_type="application/pdf",
+        filename=nombre,
+    )

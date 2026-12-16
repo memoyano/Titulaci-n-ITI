@@ -107,10 +107,30 @@
 
                 </div>
 
+                <div class="mb-4" id="bloque-tema">
+
+                    <label class="form-label fw-bold" for="{{ formulario.tema.id_for_label }}">
+                        {{ formulario.tema.label }}
+                    </label>
+
+                    {{ formulario.tema }}
+
+                    <div class="form-text">
+                        {{ formulario.tema.help_text }}
+                    </div>
+
+                    <div class="text-danger">
+                        {{ formulario.tema.errors }}
+                    </div>
+
+                </div>
+
                 <div class="alert alert-info">
-                    Al confirmar, tu expediente quedará
-                    registrado con estado
-                    <strong>Registrado en la convocatoria</strong>.
+                    <strong>PIG:</strong> tu expediente quedará con el
+                    plan aprobado y pasará a la declaración de idoneidad.
+                    <br>
+                    <strong>Examen Complexivo:</strong> el Coordinador de
+                    carrera registrará el tema que asigne el instituto.
                 </div>
 
                 <div class="d-flex gap-2">
@@ -153,4 +173,22 @@
 
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // El tema solo se pide en el PIG.
+    (function () {
+        var modalidad = document.getElementById("{{ formulario.modalidad.id_for_label }}");
+        var bloque = document.getElementById("bloque-tema");
+        if (!modalidad || !bloque) {
+            return;
+        }
+        function actualizar() {
+            bloque.style.display = modalidad.value === "PIG" ? "" : "none";
+        }
+        modalidad.addEventListener("change", actualizar);
+        actualizar();
+    })();
+</script>
 {% endblock %}

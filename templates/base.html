@@ -104,7 +104,7 @@
 
                 <a
                     href="{% url 'expedientes' %}"
-                    class="{% if request.resolver_match.url_name == 'expedientes' or request.resolver_match.url_name == 'inscribir_estudiante' or request.resolver_match.url_name == 'detalle_expediente' or request.resolver_match.url_name == 'registrar_resultado_plan' or request.resolver_match.url_name == 'verificar_aptitud' or request.resolver_match.url_name == 'proponer_tutor' %}active{% endif %}"
+                    class="{% if request.resolver_match.url_name == 'expedientes' or request.resolver_match.url_name == 'inscribir_estudiante' or request.resolver_match.url_name == 'detalle_expediente' or request.resolver_match.url_name == 'registrar_tema' or request.resolver_match.url_name == 'verificar_aptitud' or request.resolver_match.url_name == 'proponer_tutor' %}active{% endif %}"
                 >
 
                     {% if permisos.es_estudiante %}
@@ -236,6 +236,10 @@
     </main>
 
     {% include "sesion_inactividad.html" %}
+
+    <script src="{% static 'js/ver_clave.js' %}" defer></script>
+
+    {% block scripts %}{% endblock %}
 
 </body>
 </html>

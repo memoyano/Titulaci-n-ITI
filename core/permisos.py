@@ -59,8 +59,9 @@ ROLES_CONSULTA_EXPEDIENTES = [
     SECRETARIA,
 ]
 
-# Etapa 3: el Coordinador registra el tema y el resultado del plan.
-ROLES_RESULTADO_PLAN = [
+# Etapa 3: el Coordinador registra el tema del Complexivo
+# (lo asigna el instituto) y corrige temas. El plan no se niega.
+ROLES_REGISTRO_TEMA = [
     COORDINADOR,
 ]
 
@@ -152,8 +153,8 @@ def puede_consultar_expedientes(usuario):
     return tiene_rol(usuario, ROLES_CONSULTA_EXPEDIENTES)
 
 
-def puede_registrar_resultado_plan(usuario):
-    return tiene_rol(usuario, ROLES_RESULTADO_PLAN)
+def puede_registrar_tema(usuario):
+    return tiene_rol(usuario, ROLES_REGISTRO_TEMA)
 
 
 def puede_verificar_aptitud(usuario):
@@ -209,6 +210,26 @@ def participa_en(usuario, expediente):
         or expediente.asesor_id == usuario.id
         or expediente.tribunal.filter(pk=usuario.pk).exists()
     )
+
+
+def es_estudiante_de(usuario, expediente):
+
+    return (
+        es_estudiante(usuario)
+        and expediente.estudiante.usuario_id == usuario.id
+    )
+
+
+def puede_subir_acta_seleccion(usuario, expediente):
+    """El acta de selección firmada la sube el propio estudiante."""
+
+    return es_estudiante_de(usuario, expediente)
+
+
+def puede_subir_acta_grado(usuario):
+    """El acta de grado firmada la sube la Secretaría de carrera."""
+
+    return tiene_rol(usuario, ROLES_ACTA_GRADO)
 
 
 def puede_ver_expediente(usuario, expediente):

@@ -20,3 +20,10 @@ correos_enviados/
 # Editores
 .vscode/
 .idea/
+
+# Servidor: archivos generados, respaldos y registros
+staticfiles/
+respaldos/
+# Actas firmadas que suben los usuarios (datos personales)
+archivos/
+servidor/registros/
